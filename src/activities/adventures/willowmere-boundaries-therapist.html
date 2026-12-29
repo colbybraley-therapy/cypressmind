@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Willowmere â Therapist View · Cypress Mind</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../_shared/account-safety.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
   *{box-sizing:border-box;margin:0;padding:0}
@@ -213,6 +214,9 @@ window.addEventListener('load', async () => {
     return;
   }
   document.getElementById('session-info').textContent = 'Session: ' + SESSION_ID;
+
+  if (!(await CypressIdle.start({ db, key: 'sb-vfpxovpwwabisfjjqkpm-auth-token' }))) return;
+  CypressIdle.hold(60);
 
   // Load any existing encounters first (in case therapist joins mid-session)
   loadExisting();

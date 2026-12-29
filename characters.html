@@ -686,7 +686,9 @@
 (function() {
   const SUPABASE_URL = 'https://vfpxovpwwabisfjjqkpm.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_-cIPFr0xt1CfC8fwh0e_ew_Q6LIbcX5';
-  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { storageKey: 'therapist-dashboard-session' }   // the dashboard's sign-in, not a second one
+  });
 
   function toggleSignIn() {
     const panel = document.getElementById('signin-panel');
@@ -713,7 +715,7 @@
     if (!email || !pass) { err.textContent = 'Please enter your email and password.'; return; }
     const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
     if (error) { err.textContent = 'Incorrect email or password.'; return; }
-    window.location.href = 'index.html';
+    window.location.href = 'therapist-dashboard.html';
   }
   async function doSignInWithGoogle() {
     const { error } = await db.auth.signInWithOAuth({
