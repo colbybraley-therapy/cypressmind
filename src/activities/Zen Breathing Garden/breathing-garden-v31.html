@@ -54,19 +54,6 @@
       backdrop-filter:blur(10px);
     }
     .zone-wrap:hover .zone-label { opacity:1; }
-    #lantern {
-      position:absolute; width:46px; height:62px;
-      left:50%; top:8%; transform:translateX(-50%);
-      pointer-events:none;
-      animation:lanternFloat 4s ease-in-out infinite;
-      filter:drop-shadow(0 0 20px rgba(255,210,120,0.85));
-      z-index:10;
-      transition: left 2s var(--ease-calm), top 2s var(--ease-calm);
-    }
-    @keyframes lanternFloat {
-      0%,100% { transform:translateX(-50%) translateY(0) rotate(-1.5deg); }
-      50%      { transform:translateX(-50%) translateY(-10px) rotate(1.5deg); }
-    }
     .hub-text {
       position:absolute; bottom:6%; left:50%; transform:translateX(-50%);
       text-align:center; z-index:5;
@@ -98,7 +85,7 @@
       aspect-ratio:2752 / 1536;
       min-width:100%;
       min-height:100%;
-      background-image:url("images/hub.png");
+      background-image:url("images/live/hub.jpg");
       background-size:100% 100%;
       background-position:center;
     }
@@ -126,7 +113,7 @@
     }
     .hub-zone:hover .hub-zone-label { opacity:1; }
 
-    /* ─── HUB ZONE CALIBRATION (press "c" on the hub, or open with ?calibrate=1) ─── */
+    /* ─── HUB ZONE CALIBRATION (open with ?calibrate=1; "c" toggles it) ─── */
     body.calibrating .hub-zone {
       background:rgba(232,168,85,0.20) !important;
       outline:2px solid rgba(232,168,85,0.95);
@@ -393,14 +380,14 @@
     .placeholder-bg p  { font-size:0.9rem; color:rgba(245,213,160,0.55); max-width:300px; line-height:1.65; }
 
     /* Room backgrounds */
-    #room-koi .room-bg     { background-image:url("images/koi-pond.png"); }
-    #room-flower .room-bg  { background-image: url("images/flower-garden.png"); background-size: cover; background-position: center; }
-    #room-sand .room-bg    { background-image: url("images/sand-garden.png"); background-size: cover; background-position: center; }
-    #room-bamboo .room-bg  { background-image: url("images/bamboo-grove.png"); background-size: cover; background-position: center; }
-    #room-lantern .room-bg { background-image: url("images/lantern-alcove.png"); background-size: cover; background-position: center; }
+    #room-koi .room-bg     { background-image:url("images/live/koi-pond.jpg"); }
+    #room-flower .room-bg  { background-image: url("images/live/flower-garden.jpg"); background-size: cover; background-position: center; }
+    #room-sand .room-bg    { background-image: url("images/live/sand-garden.jpg"); background-size: cover; background-position: center; }
+    #room-bamboo .room-bg  { background-image: url("images/live/bamboo-grove.jpg"); background-size: cover; background-position: center; }
+    #room-lantern .room-bg { background-image: url("images/live/lantern-alcove.jpg"); background-size: cover; background-position: center; }
     #room-lantern .room-vignette { background: radial-gradient(ellipse at center, rgba(0,0,0,0.15) 50%, rgba(0,0,0,0.5) 100%); }
-    #room-sky .room-bg     { background-image: url("images/sky-platform.png"); background-size: cover; background-position: center; }
-    #room-tea .room-bg     { background-image: url("images/tea-room.png"); background-size: cover; background-position: center; }
+    #room-sky .room-bg     { background-image: url("images/live/sky-platform.jpg"); background-size: cover; background-position: center; }
+    #room-tea .room-bg     { background-image: url("images/live/tea-room.jpg"); background-size: cover; background-position: center; }
     /* Sky platform: region label at top, instruction below */
     .sky-region-label {
       position: absolute;
@@ -621,7 +608,53 @@
     }
     .tea-done:hover { color: var(--amber-light); }
 
-    /* ─── Session-state debug readout (press "s" on the hub or in any room) ─── */
+    /* ─── LIVING SCENES ─── */
+    .hub-text { z-index:13; }
+    .hub-zone .hub-zone-label { bottom:auto; top:58%; margin:0; }
+    /* Pale sand needs dark words */
+    #room-sand .instr-text, #room-sand .begin-intro { color:#4a2d18; text-shadow:0 0 18px rgba(255,240,220,.95), 0 0 6px rgba(255,240,220,.8); }
+    #room-sand .instr-count { color:#7a4a22; text-shadow:0 0 26px rgba(255,240,220,.9); }
+    #room-sand .dot { background:rgba(90,56,28,.35); box-shadow:none; } #room-sand .dot.active { background:#8a4f1e; } #room-sand .dot.done { background:rgba(110,66,30,.75); }
+    #room-tea .tea-btn.secondary, #room-tea .tea-done { background:rgba(10,7,3,.62); color:var(--amber-light); } #room-tea .tea-done { border-radius:50px; padding:9px 20px; }
+    #room-tea .tea-category-display { color:var(--amber-light); text-shadow:0 1px 8px #000; }
+    #room-tea .begin-intro { text-shadow:0 1px 4px rgba(0,0,0,.85), 0 2px 24px rgba(0,0,0,.9), 0 0 50px rgba(0,0,0,.8); }
+    .life-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; pointer-events:none; }
+    .scene .life-canvas { opacity:0; } .scene.live .life-canvas, .scene.exiting .life-canvas { opacity:1; }
+    #hub-cover { z-index:3; } #hub.live #hub-cover-inner, #hub.exiting #hub-cover-inner { background-image:none; }
+    .room-canvas, .room-vignette { pointer-events:none; }
+    .scene { touch-action:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+    .reflect-panel, .sensory-stack, .tea-alphabet, .color-picker { touch-action:auto; }
+    #hub.exiting { transform:scale(2.5); transition:opacity 1.1s ease-in 0.15s, transform 1.3s cubic-bezier(.5,0,.8,.6); }
+    .hub-zone:hover, .hub-zone.lit { background:transparent; }
+    .hub-zone:focus-visible { outline:2px solid var(--amber); outline-offset:4px; }
+    .hub-zone .hub-zone-label { opacity:0; transition:opacity 0.7s ease; }
+    .hub-zone.lit .hub-zone-label, .hub-zone:focus-visible .hub-zone-label { opacity:1; }
+    .corner-btns { position:absolute; right:18px; bottom:18px; z-index:30; display:flex; gap:10px; }
+    .corner-btns button {
+      width:44px; height:44px; border-radius:50%; padding:10px; cursor:pointer; color:var(--amber-light);
+      background:rgba(10,7,3,0.55); border:1px solid rgba(232,168,85,0.3); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    }
+    .corner-btns button:hover { background:rgba(232,168,85,0.18); }
+    .corner-btns svg { display:block; width:100%; height:100%; }
+    .corner-btns .off, .corner-btns [aria-pressed="true"] .on { display:none; } .corner-btns [aria-pressed="true"] .off { display:inline; }
+    body.calm .scene, body.calm #hub.exiting { transform:none; transition:opacity 0.6s ease; }
+    @media (max-width:640px) { .corner-btns { top:66px; right:16px; bottom:auto; flex-direction:column; } .room-top { padding:16px 16px 0; } }
+    /* Senses: the one being noticed is open, the others wait as numbers, so the garden shows */
+    .sensory-stack { flex-direction:row; flex-wrap:wrap; justify-content:center; gap:10px; }
+    .sensory-step.active { flex:1 0 100%; order:-1; }
+    .sensory-step:not(.active) { padding:7px 13px; border-radius:50px; gap:0; opacity:0.75; }
+    .sensory-step:not(.active) .sensory-body, .sensory-step:not(.active) .sensory-check { display:none; }
+    .sensory-step:not(.active) .sensory-num { font-size:1rem; min-width:12px; }
+    .sensory-step.done { border-color:var(--amber); background:rgba(196,132,58,0.45); }
+    .sensory-check { width:44px; height:44px; }
+    .sensory-stack .advance-link:not(.visible) { display:none; } .sensory-stack .advance-link { order:3; flex:0 0 auto; margin:6px 20% 0; }
+    .garden-hint { flex:1 0 100%; order:4; text-align:center; font-size:0.78rem; letter-spacing:0.04em; color:var(--amber-light); text-shadow:0 1px 10px #000, 0 0 4px #000; }
+    /* The figure sits on the deck, so its words move up into the sky */
+    #room-sky .float-instruction { top:25%; width:min(720px,92vw); } #room-sky .sky-region-label { top:11%; } #room-sky .float-dots { bottom:4%; }
+    #room-sky .advance-link { bottom:9%; }
+    #room-sky .float-instruction .instr-count { font-size:clamp(2.4rem,5.5vw,3.8rem); }
+
+    /* ─── Session-state debug readout (open with ?debug=1, then press "s") ─── */
     #cs-debug {
       position:fixed; left:14px; bottom:14px; z-index:9998; display:none;
       width:360px; max-width:46vw; max-height:70vh; overflow:auto;
@@ -679,21 +712,7 @@
 <!-- ═══════════════════════════════════════════ HUB ═══ -->
 <div class="scene active" id="hub">
   <div class="hub-overlay"></div>
-  <div id="lantern">
-    <svg viewBox="0 0 48 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
-      <line x1="24" y1="0" x2="24" y2="8" stroke="#D4956A" stroke-width="2"/>
-      <ellipse cx="24" cy="10" rx="10" ry="3" fill="#C4843A"/>
-      <rect x="14" y="10" width="20" height="40" rx="3" fill="rgba(255,220,140,0.12)" stroke="#E8A855" stroke-width="1.5"/>
-      <rect x="16" y="12" width="7" height="36" rx="2" fill="rgba(255,210,100,0.28)"/>
-      <rect x="25" y="12" width="7" height="36" rx="2" fill="rgba(255,210,100,0.22)"/>
-      <line x1="14" y1="22" x2="34" y2="22" stroke="#E8A855" stroke-width="0.8" opacity="0.5"/>
-      <line x1="14" y1="36" x2="34" y2="36" stroke="#E8A855" stroke-width="0.8" opacity="0.5"/>
-      <ellipse cx="24" cy="50" rx="10" ry="3" fill="#C4843A"/>
-      <line x1="24" y1="53" x2="24" y2="62" stroke="#D4956A" stroke-width="1.5"/>
-      <ellipse cx="24" cy="62" rx="3" ry="2" fill="#C4843A" opacity="0.8"/>
-      <ellipse cx="24" cy="31" rx="7" ry="15" fill="rgba(255,200,80,0.22)"/>
-    </svg>
-  </div>
+  <canvas class="room-canvas" id="hub-canvas"></canvas>
   <div id="hub-cover">
     <div id="hub-cover-inner">
       <div class="hub-zone" data-room="koi" style="left:3.67%;top:21.88%;width:12.94%;height:67.58%" onclick="goRoom('koi')"><span class="hub-zone-label">Koi Courtyard · 4-7-8 Breathing</span></div>
@@ -785,6 +804,7 @@
         <div class="sensory-body"><div class="sense-label">Taste</div><div class="sense-prompt">Take one breath and notice what you taste</div></div>
         <div class="sensory-check" onclick="checkSense(this,4)">✓</div>
       </div>
+      <p class="garden-hint">Touch the garden for each one you notice</p>
       <div class="advance-link" id="flower-advance" onclick="showReflect('flower')">Move to reflection →</div>
     </div>
   </div>
@@ -1029,6 +1049,15 @@
   </div>
 </div>
 
+<div class="corner-btns">
+  <button id="btn-sound" aria-label="Turn sound off" title="Turn sound off" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.4L12 18.500v-13L7.400 9.500Z"/><path class="on" d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.800a7.400 7.400 0 0 1 0 10.400"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg>
+  </button>
+  <button id="btn-calm" aria-label="Less motion" title="Less motion" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path class="on" d="M3 8.500c3-3 6 3 9 0s6 3 9 0M3 15.500c3-3 6 3 9 0s6 3 9 0"/><path class="off" d="M4 8.500h16M4 15.500h16"/></svg>
+  </button>
+</div>
+
 </div><!-- /app -->
 <!-- Shared session engine (src/activities/_shared/). Loads before the game script. -->
 <!-- Optional real cross-device sync: add ?supabase=1 to the URL. Without it,
@@ -1051,6 +1080,9 @@
   })();
 </script>
 <script src="../_shared/cypress-session-engine.js"></script>
+<script src="garden-sound.js"></script>
+<script src="garden-life.js"></script>
+<script src="garden-rooms.js"></script>
 <script>
 // ══════════════════════════════════════════════════════
 //  MACRO-PACING — shared game clock (therapist Pause/Resume)
@@ -1096,16 +1128,7 @@ function reportPhase(room, label, sub) {
 //  SCENE MANAGEMENT
 // ══════════════════════════════════════════════════════
 let currentScene = 'hub';
-const lanternPos = {
-  hub:     { left:'50%', top:'8%'  },
-  koi:     { left:'8%',  top:'14%' },
-  flower:  { left:'33%', top:'14%' },
-  sand:    { left:'49%', top:'14%' },
-  bamboo:  { left:'62%', top:'14%' },
-  lantern: { left:'74%', top:'14%' },
-  sky:     { left:'89%', top:'14%' },
-  tea:     { left:'89%', top:'14%' },
-};
+const sceneEl = () => document.getElementById(currentScene === 'hub' ? 'hub' : 'room-' + currentScene);
 function goRoom(id) {
   const curEl = document.getElementById(currentScene === 'hub' ? 'hub' : 'room-'+currentScene);
   const nxtEl = document.getElementById(id === 'hub' ? 'hub' : 'room-'+id);
@@ -1115,19 +1138,12 @@ function goRoom(id) {
   try { if (currentScene && currentScene !== 'hub') CypressSession.leaveRoom(); } catch (e) {}
   try { if (id && id !== 'hub') CypressSession.enterRoom(id); } catch (e) {}
   curEl.classList.add('exiting');
-  setTimeout(() => curEl.classList.remove('active','exiting'), 800);
+  setTimeout(() => { curEl.classList.remove('exiting'); if (curEl !== sceneEl()) curEl.classList.remove('active'); }, 1300);
+  nxtEl.classList.remove('exiting');
   nxtEl.classList.add('active');
+  if (currentScene === 'hub') stepThrough(id);
   currentScene = id;
-  const pos = lanternPos[id] || lanternPos.hub;
-  const l = document.getElementById('lantern');
-  l.style.left = pos.left; l.style.top = pos.top;
-  if (id === 'koi') { resizeKoi(); if (!koiRunning) drawKoiLoop(); }
-  if (id === 'flower') { resizeFlower(); if (!flowerRunning) drawFlowerLoop(); }
-  if (id === 'sand') { resizeSand(); if (!sandRunning) drawSandLoop(); }
-  if (id === 'bamboo') { resizeBamboo(); if (!bambooRunning) drawBambooLoop(); }
-  if (id === 'lantern') { resizeLantern(); if (!lanternRunning) drawLanternLoop(); }
-  if (id === 'sky') { resizeSky(); if (!skyRunning) drawSkyLoop(); }
-  if (id === 'tea') { resizeTea(); if (!teaRunning) drawTeaLoop(); }
+  GardenLife.enter(id);
 }
 function goHub() {
   goRoom('hub');
@@ -1267,25 +1283,20 @@ document.addEventListener('DOMContentLoaded', () => {
   initDots('bamboo-dots', BAMBOO_CYCLES);
   initDots('lantern-dots', LANTERN_CYCLES);
   initDots('sky-dots', SKY_CYCLES);
-  resizeKoi(); drawKoiLoop();
-  resizeFlower(); drawFlowerLoop();
-  resizeSand(); drawSandLoop();
-  resizeBamboo(); drawBambooLoop();
-  resizeLantern(); drawLanternLoop();
-  resizeSky(); drawSkyLoop();
-  resizeTea(); drawTeaLoop();
   buildTeaProgress();
   resizeHubCover();
   buildCalibPanel();
   ensureHandles();
   initCalibInteractions();
   if (new URLSearchParams(location.search).get('calibrate') === '1') toggleCalibrate(true);
-  window.addEventListener('resize', () => { resizeHubCover(); resizeKoi(); resizeFlower(); resizeSand(); resizeBamboo(); resizeLantern(); resizeSky(); resizeTea(); });
+  window.addEventListener('resize', () => { resizeHubCover(); GardenLife.resize(); });
+  startGarden();
 });
 
 // Toggle calibration with the "c" key while on the hub (ignored while typing).
+const DEV = /[?&](calibrate|debug)=1/.test(location.search);   // a client's stray key press must not open these
 document.addEventListener('keydown', e => {
-  if (currentScene !== 'hub') return;
+  if (!DEV || currentScene !== 'hub') return;
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea') return;
   if (e.key === 'c' || e.key === 'C') toggleCalibrate();
@@ -1300,208 +1311,9 @@ const KOI_PHASES = [
   { label:'Hold...',        dur:7 },
   { label:'Breathe out...', dur:8 },
 ];
-let koiRunning=false, koiPhase=0, koiCount=0, koiCycle=0;
-let koiTimer=null, koiAF=null, koiActive=false;
-let koiRippleR=0, koiPulseAmp=0;
+let koiPhase=0, koiCount=0, koiCycle=0;
+let koiTimer=null, koiActive=false;
 let koiPhaseStartTime=null;
-let koiCtx, koiW, koiH;
-const easeInOutSine = t => -(Math.cos(Math.PI * t) - 1) / 2;
-
-// Maple leaf image (preloaded once)
-const leafImg = new Image();
-leafImg.src = 'images/maple-leaf.png';
-let leafReady = false;
-leafImg.onload = () => { leafReady = true; };
-
-// Ripple center as % of canvas (open water area in image)
-const RIPPLE_CX = 0.55, RIPPLE_CY = 0.52;
-
-// Surface shimmer points — random sparkles on water
-let shimmerPoints = [];
-function seedShimmer() {
-  shimmerPoints = [];
-  for (let i = 0; i < 18; i++) {
-    shimmerPoints.push({
-      x: 0.2 + Math.random() * 0.65,
-      y: 0.2 + Math.random() * 0.6,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.6 + Math.random() * 0.8,
-      size: 1 + Math.random() * 2,
-    });
-  }
-}
-
-// Drifting leaves floating on the water surface
-let leaves = [];
-function seedLeaves() {
-  leaves = [];
-  for (let i = 0; i < 3; i++) {
-    leaves.push({
-      x: Math.random(),
-      y: 0.25 + Math.random() * 0.55,
-      angle: Math.random() * Math.PI * 2,
-      angleSpeed: (Math.random() - 0.5) * 0.012,   // gentle rotation
-      driftX: 0.0018 + Math.random() * 0.0025,    // slow horizontal drift
-      driftY: (Math.random() - 0.5) * 0.0008,     // very slight vertical wander
-      size: 55 + Math.random() * 35,              // bigger — real leaf is detailed
-      bobPhase: Math.random() * Math.PI * 2,      // independent bob rhythm
-    });
-  }
-}
-
-function resizeKoi() {
-  const c = document.getElementById('koi-canvas');
-  c.width = c.offsetWidth; c.height = c.offsetHeight;
-  koiCtx = c.getContext('2d'); koiW = c.width; koiH = c.height;
-  seedShimmer(); seedLeaves();
-}
-
-function drawKoiLoop() {
-  koiRunning = true;
-  if (!koiCtx) { koiAF = requestAnimationFrame(drawKoiLoop); return; }
-  const ctx = koiCtx, W = koiW, H = koiH;
-  const t = Date.now() / 1000;
-  ctx.clearRect(0, 0, W, H);
-
-  // ── Moving caustic light overlay (very subtle additional shimmer on top of image's existing caustics)
-  ctx.save();
-  ctx.globalAlpha = 0.06;
-  ctx.globalCompositeOperation = 'screen';
-  for (let i = 0; i < 14; i++) {
-    const px = W * 0.5 + Math.sin(t * 0.22 + i * 1.73) * W * 0.45;
-    const py = H * 0.5 + Math.cos(t * 0.17 + i * 2.19) * H * 0.42;
-    const r  = (40 + Math.sin(t * 0.4 + i) * 18) * Math.min(W, H) / 1000;
-    const cg = ctx.createRadialGradient(px, py, 0, px, py, r);
-    cg.addColorStop(0, 'rgba(220,240,255,0.9)');
-    cg.addColorStop(1, 'rgba(220,240,255,0)');
-    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI*2); ctx.fillStyle = cg; ctx.fill();
-  }
-  ctx.restore();
-
-  // ── Drifting maple leaves on the water surface
-  if (leafReady) {
-    leaves.forEach(lf => {
-      // Update position
-      lf.x += lf.driftX * 0.01;
-      lf.y += lf.driftY * 0.01 + Math.sin(t * 0.4 + lf.bobPhase) * 0.00025;
-      lf.angle += lf.angleSpeed * 0.6 + Math.sin(t * 0.3 + lf.bobPhase) * 0.0008;
-      // Wrap around when it drifts off the right edge
-      if (lf.x > 1.08) { lf.x = -0.08; lf.y = 0.25 + Math.random() * 0.55; }
-
-      const lx = lf.x * W, ly = lf.y * H;
-      const ratio = leafImg.naturalWidth / leafImg.naturalHeight;
-      const lh = lf.size, lw = lh * ratio;
-
-      ctx.save();
-      ctx.translate(lx, ly);
-      ctx.rotate(lf.angle);
-
-      // Soft shadow on the water under the leaf (gives a floating-on-surface feel)
-      ctx.save();
-      ctx.translate(lw * 0.06, lh * 0.06);
-      ctx.scale(1.02, 1.02);
-      ctx.globalAlpha = 0.28;
-      ctx.filter = 'blur(4px)';
-      ctx.drawImage(leafImg, -lw/2, -lh/2, lw, lh);
-      ctx.restore();
-
-      // The leaf itself
-      ctx.globalAlpha = 0.9;
-      ctx.drawImage(leafImg, -lw/2, -lh/2, lw, lh);
-
-      ctx.restore();
-    });
-  }
-
-  // ── Breathing ripple (the main centerpiece) — tied to phase elapsed time
-  if (koiActive && koiPhaseStartTime !== null) {
-    const cx = W * RIPPLE_CX, cy = H * RIPPLE_CY;
-    const maxR = Math.min(W, H) * 0.34;
-    const minR = maxR * 0.14;
-
-    // Calculate exact phase progress 0..1 based on elapsed time
-    const phaseDurMs = KOI_PHASES[koiPhase].dur * 1000;
-    const elapsed = GameClock.now() - koiPhaseStartTime;
-    const phaseProgress = Math.min(1, Math.max(0, elapsed / phaseDurMs));
-    const eased = easeInOutSine(phaseProgress);
-
-    if (koiPhase === 0) {
-      // Inhale: expand from minR to maxR over the full 4 counts
-      koiRippleR = minR + eased * (maxR - minR);
-    } else if (koiPhase === 1) {
-      // Hold: stay at full size for all 7 counts
-      koiRippleR = maxR;
-    } else {
-      // Exhale: contract from maxR to minR over the full 8 counts
-      koiRippleR = maxR - eased * (maxR - minR);
-    }
-
-    // Subtle alive pulse on the brightness
-    koiPulseAmp = 0.85 + Math.sin(t * 1.4) * 0.15;
-
-    // ── 1. Big outer soft halo (very visible)
-    const haloR = koiRippleR + 60;
-    const halo = ctx.createRadialGradient(cx, cy, koiRippleR * 0.5, cx, cy, haloR);
-    halo.addColorStop(0, 'rgba(255,200,120,0)');
-    halo.addColorStop(0.4, 'rgba(255,200,120,' + (0.30 * koiPulseAmp) + ')');
-    halo.addColorStop(1, 'rgba(255,200,120,0)');
-    ctx.beginPath(); ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
-    ctx.fillStyle = halo; ctx.fill();
-
-    // ── 2. Wide soft glow band
-    const rgrad = ctx.createRadialGradient(cx, cy, koiRippleR * 0.75, cx, cy, koiRippleR + 18);
-    rgrad.addColorStop(0, 'rgba(255,210,140,0)');
-    rgrad.addColorStop(0.5, 'rgba(255,210,140,' + (0.85 * koiPulseAmp) + ')');
-    rgrad.addColorStop(1, 'rgba(255,210,140,0)');
-    ctx.beginPath(); ctx.arc(cx, cy, koiRippleR, 0, Math.PI * 2);
-    ctx.strokeStyle = rgrad; ctx.lineWidth = 26; ctx.stroke();
-
-    // ── 3. Crisp bright leading edge with shadow glow
-    ctx.save();
-    ctx.shadowColor = 'rgba(255,200,100,0.9)';
-    ctx.shadowBlur = 30;
-    ctx.beginPath(); ctx.arc(cx, cy, koiRippleR, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,235,170,' + (0.95 * koiPulseAmp) + ')';
-    ctx.lineWidth = 3.5; ctx.stroke();
-    ctx.restore();
-
-    // ── 4. Trailing inner rings (concentric)
-    [0.72, 0.48, 0.26].forEach((scale, idx) => {
-      const innerR = koiRippleR * scale;
-      if (innerR > 4) {
-        ctx.beginPath(); ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,215,150,' + ((0.35 - idx * 0.08) * koiPulseAmp) + ')';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
-    });
-
-    // ── 5. Center bright dot
-    ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,245,210,' + (0.85 * koiPulseAmp) + ')';
-    ctx.fill();
-  }
-
-  // ── Surface shimmer sparkles
-  shimmerPoints.forEach(sp => {
-    const pulse = Math.sin(t * sp.speed + sp.phase);
-    if (pulse > 0.7) {
-      const alpha = (pulse - 0.7) / 0.3;
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.beginPath();
-      ctx.arc(sp.x * W, sp.y * H, sp.size, 0, Math.PI * 2);
-      const sgrad = ctx.createRadialGradient(sp.x * W, sp.y * H, 0, sp.x * W, sp.y * H, sp.size * 4);
-      sgrad.addColorStop(0, 'rgba(255,240,200,' + (alpha * 0.85) + ')');
-      sgrad.addColorStop(1, 'rgba(255,240,200,0)');
-      ctx.fillStyle = sgrad;
-      ctx.fillRect(sp.x * W - sp.size * 4, sp.y * H - sp.size * 4, sp.size * 8, sp.size * 8);
-      ctx.restore();
-    }
-  });
-
-  koiAF = requestAnimationFrame(drawKoiLoop);
-}
 
 function beginKoi() {
   document.getElementById('koi-begin').classList.add('hidden');
@@ -1537,7 +1349,7 @@ function finishKoi() {
 }
 function resetKoi() {
   clearInterval(koiTimer);
-  koiActive = false; koiPhase = 0; koiCount = 0; koiCycle = 0; koiRippleR = 0;
+  koiActive = false; koiPhase = 0; koiCount = 0; koiCycle = 0;
   koiPhaseStartTime = null;
   ['koi-begin','koi-instr','koi-reflect','koi-advance'].forEach(id => {
     const el = document.getElementById(id); if (!el) return;
@@ -1551,95 +1363,9 @@ function resetKoi() {
 
 
 // ══════════════════════════════════════════════════════
-//  FLOWER GARDEN — IMAGE BG + PETALS + FOUNTAIN + SUN PULSE
+//  FLOWER GARDEN
 // ══════════════════════════════════════════════════════
-let flowerCtx, flowerW, flowerH;
-let flowerAF = null, flowerRunning = false;
-let fountainSparkles = [];
 let sensoryCount = 0;
-
-// Fountain water area (calibrated to flower-garden.png)
-const FOUNTAIN_BOUNDS = { x: 0.32, y: 0.46, w: 0.36, h: 0.22 };
-// Sun position on horizon
-const SUN_POS = { x: 0.60, y: 0.38 };
-
-
-
-function seedFountainSparkles() {
-  fountainSparkles = [];
-  for (let i = 0; i < 16; i++) {
-    fountainSparkles.push({
-      x: FOUNTAIN_BOUNDS.x + Math.random() * FOUNTAIN_BOUNDS.w,
-      y: FOUNTAIN_BOUNDS.y + Math.random() * FOUNTAIN_BOUNDS.h,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.9 + Math.random() * 1.1,
-      size: 1.2 + Math.random() * 1.8,
-    });
-  }
-}
-
-function resizeFlower() {
-  const c = document.getElementById('flower-canvas');
-  if (!c) return;
-  c.width = c.offsetWidth; c.height = c.offsetHeight;
-  flowerCtx = c.getContext('2d'); flowerW = c.width; flowerH = c.height;
-  seedFountainSparkles();
-}
-
-function drawFlowerLoop() {
-  flowerRunning = true;
-  if (!flowerCtx) { flowerAF = requestAnimationFrame(drawFlowerLoop); return; }
-  const ctx = flowerCtx, W = flowerW, H = flowerH;
-  const t = Date.now() / 1000;
-  ctx.clearRect(0, 0, W, H);
-
-  // ── Sun pulse glow on horizon
-  const sunX = SUN_POS.x * W, sunY = SUN_POS.y * H;
-  const sunPulse = 1 + Math.sin(t * 0.35) * 0.18;
-  const sunR = Math.min(W, H) * 0.28 * sunPulse;
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  const sunGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR);
-  sunGrad.addColorStop(0, 'rgba(255,215,150,' + (0.16 * sunPulse) + ')');
-  sunGrad.addColorStop(0.5, 'rgba(255,200,140,' + (0.07 * sunPulse) + ')');
-  sunGrad.addColorStop(1, 'rgba(255,200,140,0)');
-  ctx.fillStyle = sunGrad;
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
-
-  // ── Fountain water sparkles
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  fountainSparkles.forEach(sp => {
-    const pulse = Math.sin(t * sp.speed + sp.phase);
-    if (pulse > 0.55) {
-      const alpha = (pulse - 0.55) / 0.45;
-      const sx = sp.x * W, sy = sp.y * H;
-      const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sp.size * 6);
-      sg.addColorStop(0, 'rgba(255,250,220,' + (alpha * 0.95) + ')');
-      sg.addColorStop(1, 'rgba(255,250,220,0)');
-      ctx.fillStyle = sg;
-      ctx.fillRect(sx - sp.size * 6, sy - sp.size * 6, sp.size * 12, sp.size * 12);
-    }
-  });
-  ctx.restore();
-
-  // ── Falling water highlights (fountain stream sparkles)
-  ctx.save();
-  ctx.globalAlpha = 0.5;
-  ctx.globalCompositeOperation = 'screen';
-  for (let i = 0; i < 4; i++) {
-    const fx = FOUNTAIN_BOUNDS.x * W + FOUNTAIN_BOUNDS.w * W * (0.3 + 0.4 * i / 4);
-    const fy = (FOUNTAIN_BOUNDS.y + 0.02) * H + ((t * 30 + i * 17) % 25);
-    ctx.beginPath();
-    ctx.arc(fx, fy, 0.8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,240,200,0.9)';
-    ctx.fill();
-  }
-  ctx.restore();
-
-  flowerAF = requestAnimationFrame(drawFlowerLoop);
-}
 
 function beginFlower() {
   document.getElementById('flower-begin').classList.add('hidden');
@@ -1653,6 +1379,7 @@ function checkSense(el, stepIdx) {
   step.classList.remove('active');
   step.classList.add('done');
   sensoryCount++;
+  if (GardenLife.rooms.flower.sense) GardenLife.rooms.flower.sense(GardenLife.R, sensoryCount);
 
   const next = document.querySelector('.sensory-step[data-step="' + (stepIdx + 1) + '"]');
   if (next) next.classList.add('active');
@@ -1689,129 +1416,9 @@ const SAND_PHASES = [
   { label: 'Breathe out...', dur: 6, ticks: 4 },
   { label: 'Hold...',         dur: 6, ticks: 4 },
 ];
-let sandRunning = false, sandPhase = 0, sandCount = 0, sandCycle = 0;
-let sandTimer = null, sandAF = null, sandActive = false;
+let sandPhase = 0, sandCount = 0, sandCycle = 0;
+let sandTimer = null, sandActive = false;
 let sandPhaseStartTime = null;
-let sandCtx, sandW, sandH;
-
-// Box position calibrated to the empty circle in sand-garden.png
-const SAND_BOX = { cx: 0.50, cy: 0.50, size: 0.28 };
-
-function resizeSand() {
-  const c = document.getElementById('sand-canvas');
-  if (!c) return;
-  c.width = c.offsetWidth; c.height = c.offsetHeight;
-  sandCtx = c.getContext('2d'); sandW = c.width; sandH = c.height;
-}
-
-function drawSandLoop() {
-  sandRunning = true;
-  if (!sandCtx) { sandAF = requestAnimationFrame(drawSandLoop); return; }
-  const ctx = sandCtx, W = sandW, H = sandH;
-  const t = Date.now() / 1000;
-  ctx.clearRect(0, 0, W, H);
-
-  if (!sandActive) { sandAF = requestAnimationFrame(drawSandLoop); return; }
-
-  // Box geometry — use min dimension so it stays square
-  const size = SAND_BOX.size * Math.min(W, H) * (W / Math.min(W, H));
-  const boxSize = SAND_BOX.size * W;
-  const cx = SAND_BOX.cx * W;
-  const cy = SAND_BOX.cy * H;
-  const x0 = cx - boxSize / 2;
-  const y0 = cy - boxSize / 2;
-
-  // Corners in path order: BL → BR → TR → TL → back to BL
-  // Path: bottom edge (inhale), right edge (hold), top edge (exhale), left edge (hold)
-  const corners = [
-    { x: x0,           y: y0 + boxSize }, // BL
-    { x: x0 + boxSize, y: y0 + boxSize }, // BR
-    { x: x0 + boxSize, y: y0 },           // TR
-    { x: x0,           y: y0 },           // TL
-  ];
-
-  // Calculate exact phase progress
-  const phaseDurMs = SAND_PHASES[sandPhase].dur * 1000;
-  const elapsed = sandPhaseStartTime ? GameClock.now() - sandPhaseStartTime : 0;
-  const phaseProgress = Math.min(1, Math.max(0, elapsed / phaseDurMs));
-  const eased = easeInOutSine(phaseProgress);
-
-  // Draw all previously completed sides at full opacity
-  // (accumulates across cycles for deepening effect)
-  const totalCompletedSides = sandCycle * 4 + sandPhase;
-  const baseDepth = Math.min(1, 0.55 + sandCycle * 0.15);
-  for (let i = 0; i < totalCompletedSides; i++) {
-    const sideCycle = Math.floor(i / 4);
-    const cycleDepth = Math.min(1, 0.55 + sideCycle * 0.15);
-    drawBoxSide(ctx, corners, i % 4, 1.0, cycleDepth);
-  }
-
-  // Draw current partial side at current cycle depth
-  if (sandCycle < SAND_CYCLES) {
-    drawBoxSide(ctx, corners, sandPhase, eased, baseDepth);
-
-    // Glow point at the leading edge
-    const from = corners[sandPhase];
-    const to   = corners[(sandPhase + 1) % 4];
-    const px = from.x + (to.x - from.x) * eased;
-    const py = from.y + (to.y - from.y) * eased;
-    drawSandGlow(ctx, px, py, t);
-  }
-
-  sandAF = requestAnimationFrame(drawSandLoop);
-}
-
-function drawBoxSide(ctx, corners, side, frac, depth) {
-  const from = corners[side];
-  const to   = corners[(side + 1) % 4];
-  const ex = from.x + (to.x - from.x) * frac;
-  const ey = from.y + (to.y - from.y) * frac;
-  const isH = Math.abs(to.y - from.y) < 1;
-  const TINES = 5;
-  const SPACING = 4.5;
-
-  ctx.save();
-  for (let ti = -(TINES / 2) | 0; ti <= (TINES / 2) | 0; ti++) {
-    const ox = isH ? 0 : ti * SPACING;
-    const oy = isH ? ti * SPACING : 0;
-
-    // Dark groove center
-    ctx.beginPath();
-    ctx.moveTo(from.x + ox, from.y + oy);
-    ctx.lineTo(ex + ox, ey + oy);
-    ctx.strokeStyle = 'rgba(95, 65, 30, ' + (0.5 * depth) + ')';
-    ctx.lineWidth = 1.8;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    // Light highlight (the "raised" edge of the groove)
-    const hox = isH ? 0 : 0.9;
-    const hoy = isH ? -0.9 : 0;
-    ctx.beginPath();
-    ctx.moveTo(from.x + ox + hox, from.y + oy + hoy);
-    ctx.lineTo(ex + ox + hox, ey + oy + hoy);
-    ctx.strokeStyle = 'rgba(255, 235, 195, ' + (0.28 * depth) + ')';
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawSandGlow(ctx, x, y, t) {
-  const pulse = 0.85 + Math.sin(t * 1.5) * 0.15;
-  // Soft outer glow
-  const grad = ctx.createRadialGradient(x, y, 0, x, y, 28);
-  grad.addColorStop(0, 'rgba(255, 200, 110, ' + (0.7 * pulse) + ')');
-  grad.addColorStop(0.5, 'rgba(255, 180, 90, ' + (0.3 * pulse) + ')');
-  grad.addColorStop(1, 'rgba(255, 180, 90, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(x - 28, y - 28, 56, 56);
-  // Bright center dot
-  ctx.beginPath();
-  ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 245, 210, ' + (0.95 * pulse) + ')';
-  ctx.fill();
-}
 
 function beginSand() {
   document.getElementById('sand-begin').classList.add('hidden');
@@ -1855,6 +1462,7 @@ function finishSand() {
 }
 
 function resetSand() {
+  GardenLife.rooms.sand.reset();
   clearInterval(sandTimer);
   sandActive = false; sandPhase = 0; sandCount = 0; sandCycle = 0;
   sandPhaseStartTime = null;
@@ -1878,261 +1486,9 @@ const BAMBOO_PHASES = [
   { label: 'Breathe out...', dur: 4, ticks: 4 },
 ];
 
-let bambooRunning = false, bambooPhase = 0, bambooCount = 0, bambooCycle = 0;
-let bambooTimer = null, bambooAF = null, bambooActive = false;
+let bambooPhase = 0, bambooCount = 0, bambooCycle = 0;
+let bambooTimer = null, bambooActive = false;
 let bambooPhaseStartTime = null;
-let bambooCtx, bambooW, bambooH;
-let bambooMotes = [];
-
-// Hand position on screen
-const HAND_CENTER = { x: 0.5, y: 0.55 };
-const HAND_NATURAL = 480;  // natural unit space, scaled to viewport
-
-// Real hand artwork (images/hand-trace.png). Drawn in the SAME design-space frame
-// as the tracer, mapped onto the HAND_PATH bounding box so fingers line up.
-// Tune these three if the tracer drifts from the artwork's fingers, then commit.
-const HAND_IMG = { scale: 1.0, dx: 0, dy: 0, alpha: 0.62 };
-const HAND_IMG_ASPECT = 1113 / 1295;        // asset w/h (fingertip→wrist crop)
-const HAND_BBOX = { x0: -215, y0: -225, x1: 208 };   // design-space hand extents
-const bambooHandImg = new Image();
-let bambooHandReady = false;
-bambooHandImg.onload = () => { bambooHandReady = true; };
-bambooHandImg.src = 'images/hand-trace.png';
-
-// Finger path data: each finger has inhale (out → tip) and exhale (tip → in) quadratic bezier curves
-// Order matches typical hand trace: thumb, index, middle, ring, pinky
-const HAND_PATH = [
-  // Thumb
-  { inhale: { from: { x: -120, y: 72 }, ctrl: { x: -157, y: 33 }, to: { x: -194, y: -5 } },
-    exhale: { from: { x: -194, y: -5 }, ctrl: { x: -153, y: 33 }, to: { x: -112, y: 66 } } },
-  // Index
-  { inhale: { from: { x: -80, y: 28 }, ctrl: { x: -81, y: -84 }, to: { x: -82, y: -195 } },
-    exhale: { from: { x: -82, y: -195 }, ctrl: { x: -77, y: -84 }, to: { x: -72, y: 22 } } },
-  // Middle
-  { inhale: { from: { x: 20, y: 8 }, ctrl: { x: 22, y: -108 }, to: { x: 25, y: -225 } },
-    exhale: { from: { x: 25, y: -225 }, ctrl: { x: 18, y: -108 }, to: { x: 12, y: 2 } } },
-  // Ring
-  { inhale: { from: { x: 108, y: 8 }, ctrl: { x: 110, y: -90 }, to: { x: 111, y: -188 } },
-    exhale: { from: { x: 111, y: -188 }, ctrl: { x: 106, y: -90 }, to: { x: 100, y: 2 } } },
-  // Pinky
-  { inhale: { from: { x: 178, y: 34 }, ctrl: { x: 185, y: -33 }, to: { x: 192, y: -99 } },
-    exhale: { from: { x: 192, y: -99 }, ctrl: { x: 181, y: -33 }, to: { x: 170, y: 28 } } },
-];
-
-function bezierAt(p1, ctrl, p2, t) {
-  const mt = 1 - t;
-  return {
-    x: mt*mt*p1.x + 2*mt*t*ctrl.x + t*t*p2.x,
-    y: mt*mt*p1.y + 2*mt*t*ctrl.y + t*t*p2.y,
-  };
-}
-
-function resizeBamboo() {
-  const c = document.getElementById('bamboo-canvas');
-  if (!c) return;
-  c.width = c.offsetWidth; c.height = c.offsetHeight;
-  bambooCtx = c.getContext('2d'); bambooW = c.width; bambooH = c.height;
-  seedBambooMotes();
-}
-
-function seedBambooMotes() {
-  bambooMotes = [];
-  for (let i = 0; i < 22; i++) {
-    bambooMotes.push({
-      x: Math.random(),
-      y: Math.random(),
-      vy: -(0.0004 + Math.random() * 0.0008),
-      vx: (Math.random() - 0.5) * 0.0002,
-      size: 0.6 + Math.random() * 1.8,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.4 + Math.random() * 0.9,
-    });
-  }
-}
-
-function drawBambooLoop() {
-  bambooRunning = true;
-  if (!bambooCtx) { bambooAF = requestAnimationFrame(drawBambooLoop); return; }
-  const ctx = bambooCtx, W = bambooW, H = bambooH;
-  const t = Date.now() / 1000;
-  ctx.clearRect(0, 0, W, H);
-
-  // ── Floating dust motes / spores
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  bambooMotes.forEach(m => {
-    m.x += m.vx; m.y += m.vy;
-    if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
-    if (m.x < -0.05) m.x = 1.05;
-    if (m.x > 1.05) m.x = -0.05;
-    const pulse = (Math.sin(t * m.speed + m.phase) + 1) * 0.5;
-    const alpha = 0.18 + pulse * 0.32;
-    const x = m.x * W, y = m.y * H;
-    const grad = ctx.createRadialGradient(x, y, 0, x, y, m.size * 4);
-    grad.addColorStop(0, 'rgba(255, 240, 200, ' + alpha + ')');
-    grad.addColorStop(1, 'rgba(255, 240, 200, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x - m.size * 4, y - m.size * 4, m.size * 8, m.size * 8);
-  });
-  ctx.restore();
-
-  // ── Hand outline + tracer (only when active)
-  if (bambooActive) {
-    const cx = HAND_CENTER.x * W;
-    const cy = HAND_CENTER.y * H;
-    const scale = (0.42 * H) / HAND_NATURAL;
-
-    if (bambooHandReady) drawHandImage(ctx, cx, cy, scale);
-    else                 drawHandOutline(ctx, cx, cy, scale, 0.32);
-    drawTracedTrail(ctx, cx, cy, scale);
-    drawTracer(ctx, cx, cy, scale, t);
-  }
-
-  bambooAF = requestAnimationFrame(drawBambooLoop);
-}
-
-function drawHandImage(ctx, cx, cy, scale) {
-  // Map the artwork onto the HAND_PATH bounding box (preserve aspect), in the
-  // same translate/scale frame the tracer uses, so fingers align by construction.
-  const wDesign = (HAND_BBOX.x1 - HAND_BBOX.x0) * HAND_IMG.scale;   // thumb→pinky span
-  const hDesign = wDesign / HAND_IMG_ASPECT;
-  const xMid = (HAND_BBOX.x0 + HAND_BBOX.x1) / 2 + HAND_IMG.dx;
-  const x0 = xMid - wDesign / 2;
-  const y0 = HAND_BBOX.y0 + HAND_IMG.dy;                            // anchor at fingertips
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
-  ctx.globalAlpha = HAND_IMG.alpha;
-  ctx.shadowColor = 'rgba(255, 200, 110, 0.45)';
-  ctx.shadowBlur = 18 / scale;
-  ctx.drawImage(bambooHandImg, x0, y0, wDesign, hDesign);
-  ctx.restore();
-}
-
-function drawHandOutline(ctx, cx, cy, scale, opacity) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
-  ctx.strokeStyle = 'rgba(255, 220, 150, ' + opacity + ')';
-  ctx.lineWidth = 3.5 / scale;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.shadowColor = 'rgba(255, 200, 120, 0.4)';
-  ctx.shadowBlur = 8 / scale;
-
-  ctx.beginPath();
-  // Wrist left
-  ctx.moveTo(-115, 215);
-  ctx.lineTo(-130, 110);
-
-  // Trace each finger (up + down)
-  HAND_PATH.forEach((f, i) => {
-    ctx.quadraticCurveTo(f.inhale.ctrl.x, f.inhale.ctrl.y, f.inhale.to.x, f.inhale.to.y);
-    ctx.quadraticCurveTo(f.exhale.ctrl.x, f.exhale.ctrl.y, f.exhale.to.x, f.exhale.to.y);
-    // Connect to next finger's base
-    if (i < HAND_PATH.length - 1) {
-      ctx.lineTo(HAND_PATH[i + 1].inhale.from.x, HAND_PATH[i + 1].inhale.from.y);
-    }
-  });
-
-  // Pinky inside base → right side of palm → wrist right
-  ctx.lineTo(195, 215);
-  // Across wrist
-  ctx.lineTo(-115, 215);
-
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawTracedTrail(ctx, cx, cy, scale) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
-  ctx.strokeStyle = 'rgba(255, 215, 140, 0.75)';
-  ctx.lineWidth = 4 / scale;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.shadowColor = 'rgba(255, 200, 100, 0.6)';
-  ctx.shadowBlur = 12 / scale;
-
-  // All completed fingers
-  for (let i = 0; i < bambooCycle; i++) {
-    const f = HAND_PATH[i];
-    ctx.beginPath();
-    ctx.moveTo(f.inhale.from.x, f.inhale.from.y);
-    ctx.quadraticCurveTo(f.inhale.ctrl.x, f.inhale.ctrl.y, f.inhale.to.x, f.inhale.to.y);
-    ctx.quadraticCurveTo(f.exhale.ctrl.x, f.exhale.ctrl.y, f.exhale.to.x, f.exhale.to.y);
-    ctx.stroke();
-  }
-
-  // Current finger - partially drawn
-  if (bambooCycle < BAMBOO_CYCLES && bambooPhaseStartTime !== null) {
-    const f = HAND_PATH[bambooCycle];
-    const phaseDurMs = BAMBOO_PHASES[bambooPhase].dur * 1000;
-    const elapsed = GameClock.now() - bambooPhaseStartTime;
-    const progress = Math.min(1, Math.max(0, elapsed / phaseDurMs));
-
-    ctx.beginPath();
-    if (bambooPhase === 0) {
-      // Drawing inhale
-      ctx.moveTo(f.inhale.from.x, f.inhale.from.y);
-      drawPartialQuadratic(ctx, f.inhale.from, f.inhale.ctrl, f.inhale.to, progress);
-    } else {
-      // Inhale complete, drawing exhale
-      ctx.moveTo(f.inhale.from.x, f.inhale.from.y);
-      ctx.quadraticCurveTo(f.inhale.ctrl.x, f.inhale.ctrl.y, f.inhale.to.x, f.inhale.to.y);
-      drawPartialQuadratic(ctx, f.exhale.from, f.exhale.ctrl, f.exhale.to, progress);
-    }
-    ctx.stroke();
-  }
-
-  ctx.restore();
-}
-
-function drawPartialQuadratic(ctx, p1, ctrl, p2, progress) {
-  const STEPS = 30;
-  const lastStep = Math.ceil(STEPS * progress);
-  for (let i = 1; i <= lastStep; i++) {
-    const tt = Math.min(1, i / STEPS) * (i === lastStep ? progress * STEPS / lastStep : 1);
-    const frac = Math.min(progress, i / STEPS);
-    const pt = bezierAt(p1, ctrl, p2, frac);
-    ctx.lineTo(pt.x, pt.y);
-  }
-}
-
-function drawTracer(ctx, cx, cy, scale, t) {
-  if (bambooCycle >= BAMBOO_CYCLES || bambooPhaseStartTime === null) return;
-  const f = HAND_PATH[bambooCycle];
-  const phaseDurMs = BAMBOO_PHASES[bambooPhase].dur * 1000;
-  const elapsed = GameClock.now() - bambooPhaseStartTime;
-  const progress = Math.min(1, Math.max(0, elapsed / phaseDurMs));
-  const eased = easeInOutSine(progress);
-
-  const path = bambooPhase === 0 ? f.inhale : f.exhale;
-  const pos = bezierAt(path.from, path.ctrl, path.to, eased);
-  const tx = cx + pos.x * scale;
-  const ty = cy + pos.y * scale;
-
-  const pulse = 0.85 + Math.sin(t * 1.5) * 0.15;
-
-  // Big outer halo
-  const halo = ctx.createRadialGradient(tx, ty, 0, tx, ty, 50);
-  halo.addColorStop(0, 'rgba(255, 210, 130, ' + (0.5 * pulse) + ')');
-  halo.addColorStop(0.5, 'rgba(255, 190, 100, ' + (0.2 * pulse) + ')');
-  halo.addColorStop(1, 'rgba(255, 190, 100, 0)');
-  ctx.fillStyle = halo;
-  ctx.fillRect(tx - 50, ty - 50, 100, 100);
-
-  // Bright center
-  ctx.save();
-  ctx.shadowColor = 'rgba(255, 200, 100, 0.9)';
-  ctx.shadowBlur = 25;
-  ctx.beginPath();
-  ctx.arc(tx, ty, 7, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 245, 215, ' + pulse + ')';
-  ctx.fill();
-  ctx.restore();
-}
 
 function beginBamboo() {
   document.getElementById('bamboo-begin').classList.add('hidden');
@@ -2201,114 +1557,11 @@ const LANTERN_PHASES = [
   { label: 'Release what you\'re holding...', dur: 5, ticks: 4 },
 ];
 
-let lanternRunning = false, lanternPhase = 0, lanternCount = 0, lanternCycle = 0;
-let lanternTimer = null, lanternAF = null, lanternActive = false;
+let lanternPhase = 0, lanternCount = 0, lanternCycle = 0;
+let lanternTimer = null, lanternActive = false;
 let lanternPhaseStartTime = null;
-let lanternCtx, lanternW, lanternH;
 let calmColor = '#87CEEB';   // defaults — will be overridden by user picks
 let releaseColor = '#A85070';
-
-function lerpColor(c1, c2, t) {
-  const r1 = parseInt(c1.substr(1, 2), 16);
-  const g1 = parseInt(c1.substr(3, 2), 16);
-  const b1 = parseInt(c1.substr(5, 2), 16);
-  const r2 = parseInt(c2.substr(1, 2), 16);
-  const g2 = parseInt(c2.substr(3, 2), 16);
-  const b2 = parseInt(c2.substr(5, 2), 16);
-  const r = Math.round(r1 + (r2 - r1) * t);
-  const g = Math.round(g1 + (g2 - g1) * t);
-  const b = Math.round(b1 + (b2 - b1) * t);
-  return [r, g, b];
-}
-function rgba(rgb, alpha) {
-  return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha + ')';
-}
-
-function resizeLantern() {
-  const c = document.getElementById('lantern-canvas');
-  if (!c) return;
-  c.width = c.offsetWidth; c.height = c.offsetHeight;
-  lanternCtx = c.getContext('2d');
-  lanternW = c.width; lanternH = c.height;
-}
-
-function drawLanternLoop() {
-  lanternRunning = true;
-  if (!lanternCtx) { lanternAF = requestAnimationFrame(drawLanternLoop); return; }
-  const ctx = lanternCtx, W = lanternW, H = lanternH;
-  const t = Date.now() / 1000;
-  ctx.clearRect(0, 0, W, H);
-
-  if (!lanternActive) { lanternAF = requestAnimationFrame(drawLanternLoop); return; }
-
-  // Calculate phase progress and current color/radius
-  const phaseDurMs = LANTERN_PHASES[lanternPhase].dur * 1000;
-  const elapsed = lanternPhaseStartTime ? GameClock.now() - lanternPhaseStartTime : 0;
-  const phaseProgress = Math.min(1, Math.max(0, elapsed / phaseDurMs));
-  const eased = easeInOutSine(phaseProgress);
-
-  const minR = Math.min(W, H) * 0.10;
-  const maxR = Math.min(W, H) * 0.28;
-
-  let radius, color;
-  if (lanternPhase === 0) {
-    radius = minR + (maxR - minR) * eased;
-    color = lerpColor(releaseColor, calmColor, eased);
-  } else {
-    radius = maxR - (maxR - minR) * eased;
-    color = lerpColor(calmColor, releaseColor, eased);
-  }
-
-  const cx = W * 0.5, cy = H * 0.5;
-  const pulse = 0.88 + Math.sin(t * 1.4) * 0.12;
-
-  // ── Outer halo (additive screen — brightens the warm room with the picked hue)
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  const haloR = radius * 3.2;
-  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, haloR);
-  halo.addColorStop(0, rgba(color, 0.55 * pulse));
-  halo.addColorStop(0.35, rgba(color, 0.28 * pulse));
-  halo.addColorStop(1, rgba(color, 0));
-  ctx.fillStyle = halo;
-  ctx.fillRect(cx - haloR, cy - haloR, haloR * 2, haloR * 2);
-  ctx.restore();
-
-  // ── Mid glow (additive screen — pushes the color outward)
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  const midR = radius * 1.8;
-  const mid = ctx.createRadialGradient(cx, cy, 0, cx, cy, midR);
-  mid.addColorStop(0, rgba(color, 0.85 * pulse));
-  mid.addColorStop(0.5, rgba(color, 0.45 * pulse));
-  mid.addColorStop(1, rgba(color, 0));
-  ctx.fillStyle = mid;
-  ctx.fillRect(cx - midR, cy - midR, midR * 2, midR * 2);
-  ctx.restore();
-
-  // ── Solid inner orb (normal blend — fully covers the background so the picked color reads true)
-  const inner = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-  inner.addColorStop(0, rgba(color, 1.0));
-  inner.addColorStop(0.55, rgba(color, 0.95 * pulse));
-  inner.addColorStop(0.88, rgba(color, 0.55 * pulse));
-  inner.addColorStop(1, rgba(color, 0));
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = inner;
-  ctx.fill();
-
-  // ── Bright nucleus with white-hot center for extra punch
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.22, 0, Math.PI * 2);
-  const nuc = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.22);
-  nuc.addColorStop(0, 'rgba(255,255,255,' + (0.45 * pulse) + ')');
-  nuc.addColorStop(0.5, rgba(color, pulse));
-  nuc.addColorStop(1, rgba(color, 0.85 * pulse));
-  ctx.fillStyle = nuc;
-  ctx.fill();
-
-  lanternAF = requestAnimationFrame(drawLanternLoop);
-}
 
 // ─── Sequence: Begin → pick calm → pick release → breathing
 function beginLantern() {
@@ -2325,6 +1578,7 @@ function pickCalmColor(hex) {
 
 function pickReleaseColor(hex) {
   releaseColor = hex;
+  GardenLife.rooms.lantern.colors(calmColor, releaseColor);
   try { CypressSession.choice('lantern', 'release color', COLOR_NAMES[hex] || hex); } catch (e) {}
   document.getElementById('lantern-picker-release').classList.add('hidden');
   startLanternBreathing();
@@ -2406,72 +1660,9 @@ const SKY_PHASES = [
   { key: 'release', dur: 6, ticks: 0 },  // no count during release
 ];
 
-let skyRunning = false, skyPhase = 0, skyCount = 0, skyCycle = 0;
-let skyTimer = null, skyAF = null, skyActive = false;
+let skyPhase = 0, skyCount = 0, skyCycle = 0;
+let skyTimer = null, skyActive = false;
 let skyPhaseStartTime = null;
-let skyCtx, skyW, skyH;
-
-// Sun position (calibrated to image)
-const SKY_SUN_POS = { x: 0.50, y: 0.40 };
-
-function resizeSky() {
-  const c = document.getElementById('sky-canvas');
-  if (!c) return;
-  c.width = c.offsetWidth; c.height = c.offsetHeight;
-  skyCtx = c.getContext('2d'); skyW = c.width; skyH = c.height;
-}
-
-function drawSkyLoop() {
-  skyRunning = true;
-  if (!skyCtx) { skyAF = requestAnimationFrame(drawSkyLoop); return; }
-  const ctx = skyCtx, W = skyW, H = skyH;
-  const t = Date.now() / 1000;
-  ctx.clearRect(0, 0, W, H);
-
-  // ── Ambient sun glow pulse (always running)
-  const sunX = SKY_SUN_POS.x * W, sunY = SKY_SUN_POS.y * H;
-  const ambientPulse = 1 + Math.sin(t * 0.3) * 0.12;
-  let intensity = 0.14;
-
-  // During release phase: bloom brighter (the body letting go reflected in the world)
-  if (skyActive && SKY_PHASES[skyPhase].key === 'release' && skyPhaseStartTime !== null) {
-    const elapsed = GameClock.now() - skyPhaseStartTime;
-    const releaseProgress = Math.min(1, elapsed / (SKY_PHASES[skyPhase].dur * 1000));
-    // Peak warmth at ~30% through release, then gentle return to baseline
-    const bloom = Math.sin(releaseProgress * Math.PI);
-    intensity = 0.14 + bloom * 0.32;
-  }
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  const sunR = Math.min(W, H) * 0.7 * ambientPulse;
-  const sunGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR);
-  sunGrad.addColorStop(0, 'rgba(255, 225, 160, ' + (intensity * ambientPulse) + ')');
-  sunGrad.addColorStop(0.35, 'rgba(255, 195, 120, ' + (intensity * 0.5 * ambientPulse) + ')');
-  sunGrad.addColorStop(1, 'rgba(255, 195, 120, 0)');
-  ctx.fillStyle = sunGrad;
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
-
-  // ── Subtle atmospheric haze drifting horizontally over the mountains
-  ctx.save();
-  ctx.globalAlpha = 0.06;
-  ctx.globalCompositeOperation = 'screen';
-  const hazeY = H * 0.5;
-  const hazeOffset = (t * 8) % (W * 0.4);
-  for (let i = 0; i < 4; i++) {
-    const hx = -W * 0.2 + i * W * 0.4 + hazeOffset;
-    const hy = hazeY + Math.sin(t * 0.15 + i) * H * 0.02;
-    const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, W * 0.25);
-    hg.addColorStop(0, 'rgba(255, 220, 190, 0.9)');
-    hg.addColorStop(1, 'rgba(255, 220, 190, 0)');
-    ctx.fillStyle = hg;
-    ctx.fillRect(hx - W * 0.25, hy - H * 0.08, W * 0.5, H * 0.16);
-  }
-  ctx.restore();
-
-  skyAF = requestAnimationFrame(drawSkyLoop);
-}
 
 // ─── Exercise control
 function beginSky() {
@@ -2534,7 +1725,8 @@ function nextSkyPhase() {
     if (skyCycle >= SKY_CYCLES) { finishSky(); return; }
     showSkyRegion();
     // Small breath between regions
-    setTimeout(() => startSkyPhase(), 600);
+    skyPhaseStartTime = GameClock.now();
+    skyTimer = gameTimeout(() => startSkyPhase(), 600);   // stops if they leave, waits if paused
     return;
   }
   startSkyPhase();
@@ -2570,92 +1762,10 @@ function resetSky() {
 //  TEA ROOM — ALPHABET GROUNDING (self-paced)
 // ══════════════════════════════════════════════════════
 const TEA_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const TEA_CANDLE_POS = { x: 0.40, y: 0.55 };
-const TEA_TEAPOT_POS = { x: 0.50, y: 0.60 };
-const TEA_SUN_POS    = { x: 0.53, y: 0.36 };
 
-let teaRunning = false, teaAF = null;
-let teaCtx, teaW, teaH;
 let teaCategory = '';
 let teaLetterIndex = 0;
 let teaResponses = [];  // [{letter, response, skipped}]
-let teaSteamWisps = [];
-
-function resizeTea() {
-  const c = document.getElementById('tea-canvas');
-  if (!c) return;
-  c.width = c.offsetWidth; c.height = c.offsetHeight;
-  teaCtx = c.getContext('2d'); teaW = c.width; teaH = c.height;
-  seedTeaSteam();
-}
-
-function seedTeaSteam() {
-  teaSteamWisps = [];
-  for (let i = 0; i < 4; i++) {
-    teaSteamWisps.push({
-      offset: i * 1.2,
-      xJitter: Math.random() * 6 - 3,
-      speed: 0.4 + Math.random() * 0.3,
-    });
-  }
-}
-
-function drawTeaLoop() {
-  teaRunning = true;
-  if (!teaCtx) { teaAF = requestAnimationFrame(drawTeaLoop); return; }
-  const ctx = teaCtx, W = teaW, H = teaH;
-  const t = Date.now() / 1000;
-  ctx.clearRect(0, 0, W, H);
-
-  // ── Sun glow pulse through shoji
-  const sunX = TEA_SUN_POS.x * W, sunY = TEA_SUN_POS.y * H;
-  const sunPulse = 1 + Math.sin(t * 0.28) * 0.14;
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  const sunR = Math.min(W, H) * 0.4 * sunPulse;
-  const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR);
-  sg.addColorStop(0, 'rgba(255, 215, 150, ' + (0.13 * sunPulse) + ')');
-  sg.addColorStop(0.5, 'rgba(255, 195, 120, ' + (0.05 * sunPulse) + ')');
-  sg.addColorStop(1, 'rgba(255, 195, 120, 0)');
-  ctx.fillStyle = sg;
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
-
-  // ── Candle flame flicker
-  const cdX = TEA_CANDLE_POS.x * W, cdY = TEA_CANDLE_POS.y * H;
-  const flicker = 0.75 + Math.sin(t * 6) * 0.1 + Math.sin(t * 13) * 0.08 + (Math.random() - 0.5) * 0.05;
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  const fR = Math.min(W, H) * 0.10 * flicker;
-  const fg = ctx.createRadialGradient(cdX, cdY, 0, cdX, cdY, fR);
-  fg.addColorStop(0, 'rgba(255, 220, 140, ' + (0.55 * flicker) + ')');
-  fg.addColorStop(0.4, 'rgba(255, 180, 90, ' + (0.25 * flicker) + ')');
-  fg.addColorStop(1, 'rgba(255, 180, 90, 0)');
-  ctx.fillStyle = fg;
-  ctx.fillRect(cdX - fR, cdY - fR, fR * 2, fR * 2);
-  ctx.restore();
-
-  // ── Steam rising from teapot (4 wisps in continuous loop)
-  const tpX = TEA_TEAPOT_POS.x * W, tpY = TEA_TEAPOT_POS.y * H;
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  teaSteamWisps.forEach(w => {
-    const cyclePos = ((t * w.speed) + w.offset) % 4;
-    const rise = cyclePos / 4;  // 0..1
-    const wx = tpX + Math.sin(cyclePos * Math.PI * 2) * 8 + w.xJitter;
-    const wy = tpY - rise * H * 0.18;
-    const wAlpha = (rise < 0.15) ? rise / 0.15 : (rise > 0.8 ? (1 - rise) / 0.2 : 1);
-    const wR = (8 + rise * 28) * Math.min(W, H) / 900;
-    const wg = ctx.createRadialGradient(wx, wy, 0, wx, wy, wR);
-    wg.addColorStop(0, 'rgba(255, 240, 220, ' + (0.18 * wAlpha) + ')');
-    wg.addColorStop(1, 'rgba(255, 240, 220, 0)');
-    ctx.fillStyle = wg;
-    ctx.fillRect(wx - wR, wy - wR, wR * 2, wR * 2);
-  });
-  ctx.restore();
-
-  teaAF = requestAnimationFrame(drawTeaLoop);
-}
 
 // ─── Build alphabet progress dots
 function buildTeaProgress() {
@@ -2742,6 +1852,7 @@ function nextTeaLetter() {
     response: val,
     skipped: false,
   });
+  GardenLife.rooms.tea.word(GardenLife.R, val);
   teaLetterIndex++;
   updateTeaLetter();
 }
@@ -2795,6 +1906,94 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+// ══════════════════════════════════════════════════════
+//  THE LIVING SCENES  (garden-life.js, garden-rooms.js, garden-sound.js)
+//  The exercises above keep time. This tells the scene which part of the
+//  breath we are in, read through GameClock so a therapist's pause holds it.
+// ══════════════════════════════════════════════════════
+function breathNow(room) {
+  const at = (start, dur) => start === null ? 0 : Math.min(1, Math.max(0, (GameClock.now() - start) / (dur * 1000)));
+  switch (room) {
+    case 'koi':
+      if (!koiActive) return null;
+      if (koiCycle >= KOI_CYCLES) return { kind: 'rest', p: 0, step: 99 };
+      return { kind: ['in', 'full', 'out'][koiPhase], p: at(koiPhaseStartTime, KOI_PHASES[koiPhase].dur), step: koiCycle * 3 + koiPhase, dur: KOI_PHASES[koiPhase].dur };
+    case 'sand':
+      if (!sandActive) return null;
+      if (sandCycle >= SAND_CYCLES) return { kind: 'rest', p: 0, step: 99 };
+      return { kind: ['in', 'full', 'out', 'empty'][sandPhase], p: at(sandPhaseStartTime, SAND_PHASES[sandPhase].dur), step: sandCycle * 4 + sandPhase, dur: SAND_PHASES[sandPhase].dur };
+    case 'bamboo':
+      if (!bambooActive) return null;
+      if (bambooCycle >= BAMBOO_CYCLES) return { kind: 'rest', p: 0, step: 99 };
+      return { kind: ['in', 'out'][bambooPhase], p: at(bambooPhaseStartTime, BAMBOO_PHASES[bambooPhase].dur), step: bambooCycle * 2 + bambooPhase, dur: BAMBOO_PHASES[bambooPhase].dur };
+    case 'lantern':
+      if (!lanternActive) return null;
+      if (lanternCycle >= LANTERN_CYCLES) return { kind: 'rest', p: 0, step: 99 };
+      return { kind: ['in', 'out'][lanternPhase], p: at(lanternPhaseStartTime, LANTERN_PHASES[lanternPhase].dur), step: lanternCycle * 2 + lanternPhase, dur: LANTERN_PHASES[lanternPhase].dur };
+    case 'sky':
+      if (!skyActive) return null;
+      if (skyCycle >= SKY_CYCLES) return { kind: 'rest', p: 0, step: 99 };
+      return { kind: ['in', 'full', 'out'][skyPhase], p: at(skyPhaseStartTime, SKY_PHASES[skyPhase].dur), step: skyCycle * 4 + skyPhase, dur: SKY_PHASES[skyPhase].dur };
+  }
+  return null;
+}
+
+// Walk through the doorway: the main room opens up around the door you chose
+function stepThrough(id) {
+  const hub = document.getElementById('hub'), d = GardenLife.rooms.hub.doors[id], v = GardenLife.R.view;
+  if (!d) return;
+  hub.style.transformOrigin = ((d[0] - v.x) * v.s) + 'px ' + ((d[1] - v.y) * v.s) + 'px';
+}
+
+function setCalm(on) {
+  document.body.classList.toggle('calm', on);
+  GardenLife.setCalm(on);
+  const b = document.getElementById('btn-calm');
+  b.setAttribute('aria-pressed', on); b.title = b.ariaLabel = on ? 'More motion' : 'Less motion';
+}
+function setMute(on) {
+  GardenSound.setMuted(on);
+  const b = document.getElementById('btn-sound');
+  b.setAttribute('aria-pressed', on); b.title = b.ariaLabel = on ? 'Turn sound on' : 'Turn sound off';
+}
+
+function startGarden() {
+  // Each doorway's name lights up as the lantern reaches it, and stays on screen
+  // when the room is wider than the screen and part of the door is out of view.
+  const inner = document.getElementById('hub-cover-inner'), zones = hubZones();
+  zones.forEach(z => {
+    z.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') GardenLife.rooms.hub.hold(z.dataset.room); });
+    z.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') GardenLife.rooms.hub.hold(null); });
+    z.tabIndex = 0; z.setAttribute('role', 'button');
+    z.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goRoom(z.dataset.room); } });
+  });
+  let shownPan = null, shownDoor = null;
+  GardenLife.R.onHub = (R, door, lit) => {
+    if (R.pan !== shownPan) { shownPan = R.pan; inner.style.marginLeft = (-R.pan * R.view.s) + 'px'; }
+    const now = lit > 0.5 ? door : null;
+    if (now !== shownDoor || R.view.w < 1370) {
+      shownDoor = now;
+      zones.forEach(z => {
+        const on = z.dataset.room === now, l = z.querySelector('.hub-zone-label');
+        z.classList.toggle('lit', on);
+        if (on) {   // keep the name on screen
+          const c = (parseFloat(z.style.left) + parseFloat(z.style.width) / 2) / 100 * 1376, half = l.offsetWidth / 2 + 14;
+          const x = (c - R.view.x) * R.view.s, want = Math.max(half, Math.min(innerWidth - half, x));
+          l.style.marginLeft = (want - x) + 'px';
+        }
+      });
+    }
+  };
+  GardenLife.init({ breath: breathNow });
+  GardenLife.enter('hub');
+  setMute(GardenSound.isMuted());
+  setCalm(matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.getElementById('btn-calm').addEventListener('click', () => setCalm(!document.body.classList.contains('calm')));
+  document.getElementById('btn-sound').addEventListener('click', () => { GardenSound.unlock(); setMute(!GardenSound.isMuted()); });
+  // Have the paintings ready before a door is opened
+  let wait = 2500; ['koi', 'flower', 'sand', 'bamboo', 'lantern', 'sky', 'tea'].forEach(id => { setTimeout(() => GardenLife.warm(id), wait); wait += 900; });
+}
 
 // ══════════════════════════════════════════════════════
 //  SHARED UTILITIES
@@ -2997,6 +2196,7 @@ CypressSession.code; // ensure module evaluated
   }
 })();
 document.addEventListener('keydown', function (e) {
+  if (!DEV) return;
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea') return;
   if (e.key === 's' || e.key === 'S') CypressSession.toggle();
