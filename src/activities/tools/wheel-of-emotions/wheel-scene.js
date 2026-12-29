@@ -360,6 +360,8 @@
     // Pressing and holding cools the anger scene down; letting go lets it warm again
     heat += ((mood === 'anger' && finger.down ? 0.12 : 1) - heat) * Math.min(1, dt * (finger.down ? 0.8 : 0.5));
 
+    WheelMeadow.frame(clock, dt, wind, calm);
+
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, W, H);
@@ -398,7 +400,8 @@
     init: function (root) {
       bg = root.querySelector('.scene-art');
       layers = Array.prototype.slice.call(root.querySelectorAll('.scene-grade'));
-      cv = root.querySelector('canvas'); g = cv.getContext('2d');
+      cv = root.querySelector(':scope > canvas');
+      WheelMeadow.init(root.querySelector('.scene-plate')); g = cv.getContext('2d');
       for (var i = 0; i < 130; i++) stars.push({ x: Math.random(), y: Math.pow(Math.random(), 1.5) * 0.55, r: rnd(0.5, 1.7), a: rnd(0.3, 1), p: Math.random() * 6.28 });
       size(); setGrade('dusk');
       global.addEventListener('resize', size);
@@ -420,7 +423,7 @@
       if (!calm) add({ kind: 'mote', x: x, y: y, vx: vx, vy: vy, r: rnd(3, 7), max: rnd(0.5, 1.1), drag: 1.6, color: color });
     },
     burst: function (x, y, color, n) { burst(x, y, n || 22, [color, '#fff4d0'], 260); },
-    press: function (x, y) { finger.x = x; finger.y = y; finger.down = true; touchAt(x, y); },
+    press: function (x, y) { finger.x = x; finger.y = y; finger.down = true; touchAt(x, y); WheelMeadow.poke(x, y); },
     move: function (x, y) { finger.x = x; finger.y = y; },
     release: function () { finger.down = false; },
     lanternColors: function (c) { if (c.length) lanternColors = c; },

@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  var ctx = null, master = null, noise = null, clicks = {}, lastClick = 0;
+  var ctx = null, master = null, noise = null, clicks = null, lastClick = 0;
   var muted = false;
   try { muted = localStorage.getItem('cm-wheel-muted') === '1'; } catch (e) {}
 
@@ -58,18 +58,13 @@
 
   /* A click is a stiff flapper snapping off a peg: a very short knock that
      rings at a few fixed pitches, then a quieter tap as the flapper springs
-     back. Each voice lists [pitch in Hz, loudness, ring time in ms]. */
-  var VOICES = {
-    classic: { modes: [[430, 0.3, 11], [1420, 0.75, 7], [2650, 0.8, 4.5], [4300, 0.45, 2.6]], snap: 0.55, back: 0.32 },
-    wood:    { modes: [[310, 0.5, 16], [880, 0.9, 11], [1730, 0.5, 6], [2900, 0.2, 3]], snap: 0.25, back: 0.25 },
-    crisp:   { modes: [[1900, 0.5, 4.5], [3600, 0.8, 3.2], [5900, 0.6, 2]], snap: 0.8, back: 0.4 },
-  };
-  var voice = 'classic';
+     back. Modes are [pitch in Hz, loudness, ring time in ms]. */
+  var CLICK = { modes: [[430, 0.3, 11], [1420, 0.75, 7], [2650, 0.8, 4.5], [4300, 0.45, 2.6]], snap: 0.55, back: 0.32 };
 
-  /* Four slightly different takes of each, so a run never sounds stamped out */
-  function takes(name) {
-    if (clicks[name]) return clicks[name];
-    var v = VOICES[name], sr = ctx.sampleRate, n = Math.floor(sr * 0.09), out = [];
+  /* Four slightly different takes, so a run never sounds stamped out */
+  function takes() {
+    if (clicks) return clicks;
+    var v = CLICK, sr = ctx.sampleRate, n = Math.floor(sr * 0.09), out = [];
     for (var k = 0; k < 4; k++) {
       var b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), peak = 0, i;
       var bend = 1 + (k - 1.5) * 0.022, gap = 0.012 + k * 0.0012;
@@ -87,7 +82,7 @@
       for (i = 0; i < n; i++) d[i] /= peak;
       out.push(b);
     }
-    return (clicks[name] = out);
+    return (clicks = out);
   }
 
   /* speed: 0 (nearly stopped) to 1 (full spin). At full speed the pegs pass
@@ -97,7 +92,7 @@
     var t = ctx.currentTime;
     if (t - lastClick < 0.045) return;
     lastClick = t;
-    var s = ctx.createBufferSource(), g = ctx.createGain(), set = takes(voice);
+    var s = ctx.createBufferSource(), g = ctx.createGain(), set = takes();
     s.buffer = set[Math.floor(Math.random() * set.length)];
     s.playbackRate.value = 1 + speed * 0.06;
     g.gain.value = (0.62 - speed * 0.24) * (0.9 + Math.random() * 0.2);
@@ -153,7 +148,6 @@
   global.WheelSound = {
     unlock: unlock, click: click, land: land, touch: touch,
     heard: heard, closing: closing,
-    voice: function (name) { if (VOICES[name]) voice = name; },
     setMuted: setMuted, isMuted: function () { return muted; },
   };
 })(window);

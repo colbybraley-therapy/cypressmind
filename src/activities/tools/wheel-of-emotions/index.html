@@ -33,11 +33,19 @@
   .scene { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
   .scene-art {
     position: absolute; inset: -4%;
-    background: url(meadow.jpg) 46% 50% / cover;
+    container-type: size;
     transform: scale(1);
     transition: transform 3.5s var(--ease);
     animation: drift 40s ease-in-out infinite alternate;
   }
+  /* Sized like background-size: cover, so anything placed on it by percentage
+     stays on the same spot of the painting at every screen shape */
+  .scene-plate {
+    position: absolute; left: 46%; top: 50%; transform: translate(-46%, -50%);
+    width: max(100cqw, 100cqh * 1376 / 768); aspect-ratio: 1376 / 768;
+    background: url(meadow.jpg) center / 100% 100%;
+  }
+  .scene-plate canvas { position: absolute; width: 100%; height: 100%; }
   .scene-art.near { transform: scale(1.14); }
   .scene-art.still { animation: none; transform: none; transition: none; }
   @keyframes drift { from { translate: -1.2% -.6%; } to { translate: 1.2% .8%; } }
@@ -50,7 +58,7 @@
     position: absolute; inset: 0;
     background: radial-gradient(ellipse at 50% 46%, rgba(26,24,56,.2), rgba(26,24,56,.04) 60%, rgba(26,24,56,.42));
   }
-  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .scene > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
   /* ── SCREENS ── */
   .screen {
@@ -311,7 +319,7 @@
 
 <!-- BACKDROP -->
 <div class="scene" id="scene">
-  <div class="scene-art"></div>
+  <div class="scene-art"><div class="scene-plate"></div></div>
   <div class="scene-grade"></div>
   <div class="scene-grade"></div>
   <div class="scene-shade"></div>
@@ -407,6 +415,7 @@
 <!-- Therapist drawer, used in single-device mode (?mode=single) where both roles share this page -->
 <script src="wheel-drawer.js"></script>
 <script src="wheel-lantern.js"></script>
+<script src="wheel-meadow.js"></script>
 <script src="wheel-scene.js"></script>
 <script src="wheel-sound.js"></script>
 
