@@ -1,0 +1,29 @@
+/* The Cypress Mind header logo, shared by the landing, characters, waitlist and dashboard pages.
+   Load it after a page's own styles. */
+.brand { display: inline-flex; align-items: center; gap: 0.7rem; text-decoration: none; flex-shrink: 0; }
+.brand img { height: 3rem; width: auto; display: block; }
+.brand span {
+  font-family: 'Playfair Display', Georgia, serif; font-size: 1.6rem; font-weight: 500;
+  color: #2A4A2F; letter-spacing: -0.01em; line-height: 1; white-space: nowrap;
+}
+.brand:focus-visible { outline: 2px solid #355E3B; outline-offset: 6px; border-radius: 4px; }
+.landing-nav, .nav-inner { height: 5rem; }
+
+@media (max-width: 960px) {
+  .brand span { font-size: 1.35rem; }
+  .nav-signin-btn { padding: 9px 14px; white-space: nowrap; }
+}
+@media (max-width: 768px) {
+  .landing-nav, .nav-inner { height: 4.25rem; }
+  .landing-nav { padding: 0 16px; }
+  .brand { gap: 0.5rem; }
+  .brand img { height: 2.4rem; }
+  .brand span { font-size: 1.25rem; }
+  .nav-signin-btn { padding: 9px 13px; }
+  .nav-ghost-btn { display: none; }   /* the Home button: the logo goes there too */
+}
+
+@media (max-width: 360px) {
+  .brand span { font-size: 1.1rem; }
+  .nav-signin-btn { font-size: 0.875rem; padding: 9px 10px; }
+}

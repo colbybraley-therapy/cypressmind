@@ -800,16 +800,20 @@
   #waitlist-done h2 { font-size: 32px; margin-bottom: 12px; }
   #waitlist-done p + p { margin-top: 16px; }
   #waitlist-done a { color: var(--green); }
+  #waitlist-done .gift { display: block; margin-top: 24px; }
+  .gift-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .gift-thumbs img { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+  .gift-btn { display: block; margin-top: 20px; padding: 14px 24px; border-radius: 4px; background: var(--green); color: #fff; font-size: 16px; font-weight: 500; }
+  .gift:hover .gift-btn { filter: brightness(0.9); }
 </style>
+<link rel="stylesheet" href="styles/brand.css" />
 </head>
 <body>
 
 <!-- ─── NAV ─────────────────────────────────── -->
 <nav class="nav">
   <div class="container nav-inner">
-    <a href="index.html" class="logo">
-      <img src="https://vfpxovpwwabisfjjqkpm.supabase.co/storage/v1/object/public/assets/ui-elements/Cypress%20Mind%20Logo.png" alt="Cypress Mind" style="height:52px;width:auto;" />
-    </a>
+    <a href="index.html" class="brand"><img src="assets/ui-elements/cypress-tree.png" alt=""><span>Cypress Mind</span></a>
     <a href="index.html#pricing" class="nav-back">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -825,7 +829,8 @@
   <h1>Join the <em>waitlist</em>.</h1>
   <p class="page-header-sub">
     Cypress Mind is invite-only while it&rsquo;s being built. Leave your email and
-    we&rsquo;ll write to you when there&rsquo;s a place to try it.
+    we&rsquo;ll write to you when there&rsquo;s a place to try it. You can download three free
+    printable pages as soon as you join.
   </p>
 </div>
 
@@ -861,7 +866,12 @@
     </form>
     <div id="waitlist-done" tabindex="-1" hidden>
       <h2>You&rsquo;re on the list.</h2>
-      <p>Thank you. We&rsquo;ll email you when there&rsquo;s a place to try Cypress Mind.</p>
+      <p>Thank you. We&rsquo;ll email you when there&rsquo;s a place to try Cypress Mind. Here are your free pages:</p>
+      <a class="gift" href="assets/landing/cypress-mind-free-sample.pdf" download="Cypress Mind Free Sample.pdf">
+        <span class="gift-thumbs"><img src="assets/landing/sample-1.webp" alt=""><img src="assets/landing/sample-2.webp" alt=""><img src="assets/landing/sample-3.webp" alt=""></span>
+        <span class="gift-btn">Download the free pages</span>
+      </a>
+      <p class="waitlist-note">Four character cards, eight story prompts and a boundaries worksheet. PDF, 3 pages. Made with help from AI.</p>
       <p><a href="characters.html">Meet the eight characters</a></p>
     </div>
   </div>
