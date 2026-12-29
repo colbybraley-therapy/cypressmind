@@ -1655,7 +1655,7 @@ async function loadConnections() {
           <div class="share-option-sub">${c.connected
             ? 'They can see only the entries you share.'
             : "Only accept if this is your therapist. They'll see entries you share, including any you've already shared. Everything else stays private."}</div>
-          <button class="btn-text" style="margin-top:4px; text-align:left;"
+          <button class="btn-text" style="margin-top:4px; text-align:left; color:var(--green);"
             data-therapist="${esc(c.therapist_id)}" data-action="${c.connected ? 'journal_disconnect' : 'journal_accept'}">
             ${c.connected ? 'Stop sharing with them' : 'Accept'}</button>
         </div>
