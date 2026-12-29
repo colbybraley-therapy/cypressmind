@@ -9,14 +9,10 @@
 .brand:focus-visible { outline: 2px solid #355E3B; outline-offset: 6px; border-radius: 4px; }
 .landing-nav, .nav-inner { height: 5rem; }
 
-/* An upright iPad has just enough room for the logo, the page links and the sign-in button */
 @media (max-width: 960px) {
   .brand span { font-size: 1.35rem; }
-  .nav-links-landing { gap: 15px; font-size: 0.9rem; white-space: nowrap; }
   .nav-signin-btn { padding: 9px 14px; white-space: nowrap; }
 }
-@media (max-width: 800px) { .nav-links-landing { display: none; } }
-
 @media (max-width: 768px) {
   .landing-nav, .nav-inner { height: 4.25rem; }
   .landing-nav { padding: 0 16px; }

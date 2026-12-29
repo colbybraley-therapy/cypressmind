@@ -792,6 +792,76 @@
       .showcase-traits { display: none; }
       .showcase-desc { margin-bottom: 0; color: rgba(255,255,255,0.9); }
     }
+    /* ── LANDING: WAITLIST, EIGHT CHARACTERS, SEE IT, FREE SAMPLE ── */
+    .nav-join { font-size: 1.0312rem; font-weight: 500; color: #fff; background: var(--hunter-green); padding: 10px 20px; border-radius: 4px; text-decoration: none; white-space: nowrap; transition: background 0.15s; }
+    .nav-join:hover { background: var(--green-dark); }
+    .landing-nav .nav-signin-btn { background: none; color: var(--green-dark); padding: 9px 6px; white-space: nowrap; }
+    .landing-nav .nav-signin-btn:hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
+    a.landing-hero-btn-primary, a.hero-cta { text-decoration: none; }
+    .landing-hero-gift { margin-top: 18px; font-size: 1.0312rem; color: var(--slate); }
+    .landing-hero-gift + .landing-hero-meta { margin-top: 32px; }
+    .cta-signin { margin: 24px 0 0 !important; font-size: 1rem !important; }
+    .cta-signin button { font: inherit; color: #fff; background: none; border: none; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 4px; }
+    section[id] { scroll-margin-top: 5rem; }
+
+    button.showcase-card { display: block; width: 100%; padding: 0; font: inherit; text-align: left; }
+    .showcase-card > span, .showcase-name, .showcase-desc { display: block; }
+    .showcase-card img { transition: transform 0.6s cubic-bezier(0.2,0,0.2,1); }
+    .showcase-card:hover img { transform: scale(1.05); }
+    .showcase-card:focus-visible { outline: 3px solid var(--royal-blue); outline-offset: 3px; }
+
+    .see-section { background: #fff; border-top: 0.5px solid var(--border); }
+    .see-row { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 56px; align-items: center; margin-top: 56px; }
+    .see-row-flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); margin-top: 88px; }
+    .see-media { position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 24px 60px rgba(26,46,26,0.18); background: #2b2540; }
+    .see-media video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+    .see-pause { position: absolute; left: 14px; bottom: 14px; font-family: var(--sans); font-size: 0.875rem; font-weight: 500; color: #fff; background: rgba(20,18,40,0.62); border: 1px solid rgba(255,255,255,0.35); border-radius: 100px; padding: 8px 16px; cursor: pointer; }
+    .see-text h3 { font-family: var(--serif); font-size: 1.75rem; font-weight: 500; line-height: 1.25; color: var(--ink); margin-bottom: 14px; }
+    .see-text p { font-size: 1.125rem; line-height: 1.65; color: var(--slate); }
+    .see-text .see-try { margin-top: 18px; color: var(--purple); font-weight: 500; }
+
+    .willow { min-height: 34rem; display: flex; align-items: flex-end; }
+    .willow-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .willow-ember { position: absolute; left: 3%; bottom: -4%; height: 74%; width: auto; filter: drop-shadow(0 10px 18px rgba(20,12,0,0.45)); }
+    .willow-panel { position: relative; width: 58%; margin: 24px 24px 24px auto; background: rgba(253,254,253,0.96); border-radius: 16px; padding: 22px; box-shadow: 0 14px 36px rgba(20,12,0,0.3); }
+    .willow-name { font-family: var(--serif); font-size: 1.25rem; font-weight: 500; color: var(--ink); outline: none; }
+    .willow-name span { font-family: var(--sans); font-size: 0.9375rem; font-weight: 400; color: var(--slate-light); margin-left: 4px; }
+    .willow-speech { font-size: 1.0625rem; line-height: 1.55; color: var(--ink); margin: 8px 0 14px; }
+    .willow-opt { display: block; width: 100%; text-align: left; font-family: var(--sans); font-size: 1rem; line-height: 1.4; color: var(--green-dark); background: var(--green-light); border: 1px solid var(--border-strong); border-radius: 10px; padding: 11px 14px; margin-top: 8px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+    .willow-opt:hover { background: #E1ECE2; border-color: var(--hunter-green); }
+    .willow-again { text-align: center; margin-top: 14px; }
+    .willow-prompt { background: #F1EBF8; border-left: 3px solid var(--purple); border-radius: 0 10px 10px 0; padding: 12px 14px; }
+    .willow-prompt strong { display: block; font-size: 0.875rem; font-weight: 600; color: var(--purple); margin-bottom: 4px; }
+    .willow-prompt span { font-size: 1.0625rem; line-height: 1.5; color: var(--ink); }
+    .willow-opt:focus-visible, .see-pause:focus-visible { outline: 3px solid var(--royal-blue); outline-offset: 2px; }
+
+    .gift-section { background: var(--green-mist); border-top: 0.5px solid var(--border); padding: 96px 0; overflow: hidden; }
+    .gift-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; }
+    .gift-pages { position: relative; display: block; aspect-ratio: 1.1; }
+    .gift-pages img { position: absolute; top: 6%; left: 24%; width: 52%; height: auto; border-radius: 6px; background: #fff; box-shadow: 0 14px 36px rgba(26,46,26,0.2); transition: transform 0.4s cubic-bezier(0.2,0,0.2,1); }
+    .gift-pages img:nth-child(1) { transform: translateX(38%) rotate(9deg); }
+    .gift-pages img:nth-child(2) { transform: translateX(-38%) rotate(-9deg); }
+    .gift-pages:hover img:nth-child(1) { transform: translateX(44%) rotate(12deg); }
+    .gift-pages:hover img:nth-child(2) { transform: translateX(-44%) rotate(-12deg); }
+    .gift-text .section-lead { margin-bottom: 32px; }
+
+    @media (max-width: 980px) {
+      .nav-links-landing { display: none; }
+      .see-row, .see-row-flip { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .see-row { margin-top: 40px; } .see-row-flip { margin-top: 64px; }
+    }
+    @media (max-width: 768px) {
+      .nav-right { gap: 6px; }
+      .nav-join { padding: 10px 18px; }
+      .gift-section { padding: 60px 0; }
+      .gift-inner { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      .willow { min-height: 0; padding-top: 250px; }
+      .willow-scene { height: 330px; }
+      .willow-ember { height: 270px; bottom: auto; top: 28px; left: 50%; transform: translateX(-50%); }
+      .willow-panel { width: auto; flex: 1; margin: 0; border-radius: 0; }
+    }
+    @media (max-width: 480px) { .nav-join span { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .showcase-card img, .gift-pages img { transition: none; } }
   </style>
 <link rel="stylesheet" href="styles/brand.css" />
 </head>
@@ -805,16 +875,17 @@
     <nav class="landing-nav">
       <a href="index.html" class="brand"><img src="assets/ui-elements/cypress-tree.png" alt=""><span>Cypress Mind</span></a>
       <div class="nav-links-landing">
-        <a href="#how">How it works</a>
-        <a href="#features">Features</a>
         <a href="#characters">Characters</a>
+        <a href="#see">See it</a>
+        <a href="#how">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
       </div>
       <div class="nav-right">
+        <a href="signup.html" class="nav-join" aria-label="Join the waitlist">Join<span> the waitlist</span></a>
         <div class="signin-wrap" id="signin-wrap">
           <button class="nav-signin-btn" id="signin-nav-btn" onclick="toggleSignIn()">
-            Therapist Sign-In
+            Sign in
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="2,3 5,7 8,3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="signin-panel" id="signin-panel">
@@ -841,12 +912,13 @@
           <h1 class="landing-hero-h1">Therapeutic work, made <em>memorable</em>.</h1>
           <p class="landing-hero-sub">A character-driven platform that transforms your clinical sessions into immersive therapeutic experiences — keeping clients engaged while you stay informed.</p>
           <div class="landing-hero-actions">
-            <button class="landing-hero-btn-primary" onclick="openSignInPanel(event)">
-              Therapist Sign-In
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <a href="#how" class="landing-hero-btn-secondary">See how it works</a>
+            <a href="signup.html" class="landing-hero-btn-primary">
+              Join the waitlist
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#see" class="landing-hero-btn-secondary">See it in action</a>
           </div>
+          <p class="landing-hero-gift">Join today and download three free printable pages.</p>
           <div class="landing-hero-meta">
             <span class="landing-hero-meta-item"><span class="landing-hero-meta-dot"></span> Invite-only beta</span>
             <span class="landing-hero-meta-item"><span class="landing-hero-meta-dot"></span> Ages 6–17</span>
@@ -858,6 +930,91 @@
         </div>
       </div>
     </div>
+
+    <!-- Characters -->
+    <section id="characters" class="showcase-section">
+      <div class="section-inner">
+        <p class="landing-section-eyebrow">Characters</p>
+        <h2 class="showcase-title">Eight characters, each built around a therapeutic <em>archetype</em>.</h2>
+        <p class="landing-section-lead" style="margin-bottom:2.5rem;">Clients choose a character that resonates with how they see themselves — or who they want to become. Each maps directly to a clinical focus area.</p>
+        <div class="showcase-grid">
+          <button type="button" class="showcase-card" onclick="openCharDrawer('scout')"><img src="assets/landing/the-scout.webp" alt="" loading="lazy" width="564" height="752"><span class="showcase-card-overlay"></span><span class="showcase-card-content"><span class="showcase-name">The Scout</span><span class="showcase-desc">Proactive, light, observant</span><span class="showcase-traits"><span class="showcase-trait-pill">Curious</span><span class="showcase-trait-pill">Perceptive</span><span class="showcase-trait-pill">Brave</span></span></span></button>
+          <button type="button" class="showcase-card" onclick="openCharDrawer('voyager')"><img src="assets/landing/the-voyager.webp" alt="" loading="lazy" width="564" height="752"><span class="showcase-card-overlay"></span><span class="showcase-card-content"><span class="showcase-name">The Voyager</span><span class="showcase-desc">Purposeful, dynamic, ready</span><span class="showcase-traits"><span class="showcase-trait-pill">Driven</span><span class="showcase-trait-pill">Resilient</span><span class="showcase-trait-pill">Forward</span></span></span></button>
+          <button type="button" class="showcase-card" onclick="openCharDrawer('warden')"><img src="assets/landing/the-warden.webp" alt="" loading="lazy" width="564" height="752"><span class="showcase-card-overlay"></span><span class="showcase-card-content"><span class="showcase-name">The Warden</span><span class="showcase-desc">Protective, structured, solid</span><span class="showcase-traits"><span class="showcase-trait-pill">Steadfast</span><span class="showcase-trait-pill">Protective</span><span class="showcase-trait-pill">Clear</span></span></span></button>
+          <button type="button" class="showcase-card" onclick="openCharDrawer('gardener')"><img src="assets/landing/the-gardener.webp" alt="" loading="lazy" width="564" height="752"><span class="showcase-card-overlay"></span><span class="showcase-card-content"><span class="showcase-name">The Gardener</span><span class="showcase-desc">Nurturing, kind, patient</span><span class="showcase-traits"><span class="showcase-trait-pill">Compassionate</span><span class="showcase-trait-pill">Gentle</span><span class="showcase-trait-pill">Patient</span></span></span></button>
+          <button type="button" class="showcase-card" onclick="openCharDrawer('dreamer')"><img src="assets/landing/the-dreamer.webp" alt="" loading="lazy" width="564" height="752"><span class="showcase-card-overlay"></span><span class="showcase-card-content"><span class="showcase-name">The Dreamer</span><span class="showcase-desc">Ethereal, imaginative, open</span><span class="showcase-traits"><span class="showcase-trait-pill">Visionary</span><span class="showcase-trait-pill">Open</span><span class="showcase-trait-pill">Hopeful</span></span></span></button>
+          <button type="button" class="showcase-card" onclick="openCharDrawer('weaver')"><img src="assets/landing/the-weaver.webp" alt="" loading="lazy" width="564" height="752"><span class="showcase-card-overlay"></span><span class="showcase-card-content"><span class="showcase-name">The Weaver</span><span class="showcase-desc">Fluid, artistic, connective</span><span class="showcase-traits"><span class="showcase-trait-pill">Creative</span><span class="showcase-trait-pill">Empathic</span><span class="showcase-trait-pill">Intuitive</span></span></span></button>
+          <button type="button" class="showcase-card" onclick="openCharDrawer('anchor')"><img src="assets/landing/the-anchor.webp" alt="" loading="lazy" width="564" height="752"><span class="showcase-card-overlay"></span><span class="showcase-card-content"><span class="showcase-name">The Anchor</span><span class="showcase-desc">Calm, centered, immovable</span><span class="showcase-traits"><span class="showcase-trait-pill">Present</span><span class="showcase-trait-pill">Grounded</span><span class="showcase-trait-pill">Steady</span></span></span></button>
+          <button type="button" class="showcase-card" onclick="openCharDrawer('sage')"><img src="assets/landing/the-sage.webp" alt="" loading="lazy" width="564" height="752"><span class="showcase-card-overlay"></span><span class="showcase-card-content"><span class="showcase-name">The Sage</span><span class="showcase-desc">Wise, reflective, quiet</span><span class="showcase-traits"><span class="showcase-trait-pill">Wise</span><span class="showcase-trait-pill">Reflective</span><span class="showcase-trait-pill">Accepting</span></span></span></button>
+        </div>
+        <div style="margin-top:1.5rem;"><a href="characters.html" style="display:inline-flex;align-items:center;gap:6px;font-size:1.0312rem;font-weight:500;color:var(--hunter-green);text-decoration:none;border-bottom:1px solid var(--hunter-green);padding-bottom:1px;">View full character roster →</a></div>
+      </div>
+    </section>
+
+    <!-- See it in action -->
+    <section id="see" class="sales-section see-section">
+      <div class="section-inner">
+        <p class="section-eyebrow">See it in action</p>
+        <h2 class="section-title">Feelings are easier to talk about <em>inside a story</em>.</h2>
+
+        <div class="see-row">
+          <div class="see-media">
+            <video id="wheel-clip" muted loop playsinline preload="none" poster="assets/landing/wheel.webp" width="1280" height="800" aria-label="The Wheel of Emotions spins in a painted meadow and lands on the word peaceful">
+              <source src="assets/landing/wheel.mp4" type="video/mp4">
+            </video>
+            <button type="button" class="see-pause" id="wheel-clip-btn" aria-label="Play the clip">Play</button>
+          </div>
+          <div class="see-text">
+            <h3>The Wheel of Emotions</h3>
+            <p>Your client spins the wheel and lands on a feeling word. The meadow around them changes with the feeling, and the two of you talk about it.</p>
+          </div>
+        </div>
+
+        <div class="see-row see-row-flip">
+          <div class="see-text">
+            <h3>Willowmere, a village full of tricky asks</h3>
+            <p>Eight villagers each ask for something. Your client decides how to answer, with no right or wrong choice, while you get questions to help them reflect.</p>
+            <p class="see-try">Try one. Choose an answer for Ember.</p>
+          </div>
+          <div class="see-media willow" id="willow">
+            <img class="willow-scene" src="assets/landing/willowmere-mill.webp" alt="A thatched mill beside a stream at sunset" loading="lazy" width="1376" height="768">
+            <img class="willow-ember" src="assets/landing/ember.webp" alt="Ember, the miller" loading="lazy" width="249" height="585">
+            <div class="willow-panel" aria-live="polite">
+              <div id="willow-ask">
+                <p class="willow-name">Ember <span>at the Mill</span></p>
+                <p class="willow-speech">&ldquo;You&rsquo;re so strong. Can you carry my grain sacks all the way to the storehouse? It&rsquo;ll only take a minute.&rdquo;</p>
+                <button type="button" class="willow-opt" data-i="0">&ldquo;I can help with one bag, but not all of them.&rdquo;</button>
+                <button type="button" class="willow-opt" data-i="1">&ldquo;I don&rsquo;t have time for that today.&rdquo;</button>
+                <button type="button" class="willow-opt" data-i="2">&ldquo;Sure, I&rsquo;ll do it.&rdquo;</button>
+              </div>
+              <div id="willow-after" hidden>
+                <p class="willow-name" id="willow-title" tabindex="-1"></p>
+                <p class="willow-speech" id="willow-reaction"></p>
+                <div class="willow-prompt"><strong>What you see as the therapist</strong><span id="willow-q"></span></div>
+                <button type="button" class="willow-opt willow-again" id="willow-again">Try another answer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Free sample -->
+    <section class="gift-section">
+      <div class="section-inner gift-inner">
+        <a href="signup.html" class="gift-pages" aria-label="Join the waitlist to get the free pages">
+          <img src="assets/landing/sample-3.webp" alt="" loading="lazy" width="680" height="880">
+          <img src="assets/landing/sample-2.webp" alt="" loading="lazy" width="680" height="880">
+          <img src="assets/landing/sample-1.webp" alt="" loading="lazy" width="680" height="880">
+        </a>
+        <div class="gift-text">
+          <p class="section-eyebrow">Free when you join</p>
+          <h2 class="section-title">Meet the characters <em>on paper</em> first.</h2>
+          <p class="section-lead">Join the waitlist and download three printable pages for your office: four character cards, eight story prompts and a boundaries worksheet.</p>
+          <a href="signup.html" class="landing-hero-btn-primary">Join and get the pages <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+      </div>
+    </section>
 
     <!-- How It Works -->
     <section id="how" class="sales-section how-it-works">
@@ -930,21 +1087,6 @@
       </div>
     </section>
 
-    <!-- Characters -->
-    <section id="characters" class="showcase-section">
-      <div class="section-inner">
-        <p class="landing-section-eyebrow">Characters</p>
-        <h2 class="showcase-title">Eight characters, each built around a therapeutic <em>archetype</em>.</h2>
-        <p class="landing-section-lead" style="margin-bottom:2.5rem;">Clients choose a character that resonates with how they see themselves — or who they want to become. Each maps directly to a clinical focus area.</p>
-        <div class="showcase-grid">
-          <div class="showcase-card" onclick="openCharDrawer('scout')"><img src="https://vfpxovpwwabisfjjqkpm.supabase.co/storage/v1/object/public/assets/characters/The%20Scout.png" alt="The Scout"><div class="showcase-card-overlay"></div><div class="showcase-card-content"><div class="showcase-name">The Scout</div><div class="showcase-desc">Proactive, light, observant</div><div class="showcase-traits"><span class="showcase-trait-pill">Curious</span><span class="showcase-trait-pill">Perceptive</span><span class="showcase-trait-pill">Brave</span></div></div></div>
-          <div class="showcase-card" onclick="openCharDrawer('voyager')"><img src="https://vfpxovpwwabisfjjqkpm.supabase.co/storage/v1/object/public/assets/characters/The%20Voyager.png" alt="The Voyager" style="object-position:75% center;"><div class="showcase-card-overlay"></div><div class="showcase-card-content"><div class="showcase-name">The Voyager</div><div class="showcase-desc">Purposeful, dynamic, ready</div><div class="showcase-traits"><span class="showcase-trait-pill">Driven</span><span class="showcase-trait-pill">Resilient</span><span class="showcase-trait-pill">Forward</span></div></div></div>
-          <div class="showcase-card" onclick="openCharDrawer('warden')"><img src="https://vfpxovpwwabisfjjqkpm.supabase.co/storage/v1/object/public/assets/characters/The%20Warden.png" alt="The Warden"><div class="showcase-card-overlay"></div><div class="showcase-card-content"><div class="showcase-name">The Warden</div><div class="showcase-desc">Protective, structured, solid</div><div class="showcase-traits"><span class="showcase-trait-pill">Steadfast</span><span class="showcase-trait-pill">Protective</span><span class="showcase-trait-pill">Clear</span></div></div></div>
-          <div class="showcase-card" onclick="openCharDrawer('gardener')"><img src="https://vfpxovpwwabisfjjqkpm.supabase.co/storage/v1/object/public/assets/characters/The%20Gardener.png" alt="The Gardener"><div class="showcase-card-overlay"></div><div class="showcase-card-content"><div class="showcase-name">The Gardener</div><div class="showcase-desc">Nurturing, kind, patient</div><div class="showcase-traits"><span class="showcase-trait-pill">Compassionate</span><span class="showcase-trait-pill">Gentle</span><span class="showcase-trait-pill">Patient</span></div></div></div>
-        </div>
-        <div style="margin-top:1.5rem;"><a href="characters.html" style="display:inline-flex;align-items:center;gap:6px;font-size:1.0312rem;font-weight:500;color:var(--hunter-green);text-decoration:none;border-bottom:1px solid var(--hunter-green);padding-bottom:1px;">View full character roster →</a></div>
-      </div>
-    </section>
 
     <!-- Pricing -->
     <section id="pricing" class="pricing-section">
@@ -1059,11 +1201,12 @@
       <div class="landing-cta-inner">
         <p class="landing-section-eyebrow" style="color:rgba(248,250,249,0.65);display:block;margin-bottom:18px;">Growing Together</p>
         <h2>Bring Cypress Mind into <em>your next session</em>.</h2>
-        <p>Be one of the first clinicians to try Cypress Mind.</p>
-        <button class="hero-cta" onclick="openSignInPanel(event)">
-          Therapist Sign-In
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+        <p>Be one of the first clinicians to try Cypress Mind, and get three free printable pages when you join.</p>
+        <a href="signup.html" class="hero-cta">
+          Join the waitlist
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <p class="cta-signin">Already have an account? <button type="button" onclick="openSignInPanel(event)">Sign in</button></p>
       </div>
     </div>
     <footer class="landing-footer">
@@ -1385,6 +1528,47 @@
     </div>
   </div>
 
+  <!-- Its own script, so it still runs if the sign-in library fails to load -->
+  <script>
+  /* ─────────────────────────────────────────
+     LANDING: WHEEL CLIP AND WILLOWMERE SAMPLE
+  ───────────────────────────────────────── */
+  (function () {
+    const clip = document.getElementById('wheel-clip'), btn = document.getElementById('wheel-clip-btn');
+    let choseToPause = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const label = () => {
+      btn.textContent = clip.paused ? 'Play' : 'Pause';
+      btn.setAttribute('aria-label', clip.paused ? 'Play the clip' : 'Pause the clip');
+    };
+    clip.addEventListener('play', label); clip.addEventListener('pause', label);
+    btn.addEventListener('click', () => { choseToPause = !clip.paused; clip.paused ? clip.play().catch(() => {}) : clip.pause(); });
+    // Plays only while it is on screen, and downloads only when it is reached
+    new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting && !choseToPause) clip.play().catch(() => {}); else if (!e.isIntersecting) clip.pause();
+    }), { threshold: 0.35 }).observe(clip);
+
+    // The words come from Ember in willowmere-boundaries.html
+    const AFTER = [
+      ['You set a limit.', 'Ember looks surprised, then nods. “Fair enough.” She finds another villager to help.', 'What did it feel like to set that limit?'],
+      ['You said no.', 'Ember looks put out, but asks someone else. She manages just fine without you.', 'That took courage. What helped you say no?'],
+      ['You said yes.', 'Ember waves cheerfully. But the next time you pass the mill, she asks again.', 'What made you say yes even though it was a lot?']
+    ];
+    const $ = id => document.getElementById(id);
+    let last = null;
+    $('willow-ask').addEventListener('click', e => {
+      const opt = e.target.closest('.willow-opt'); if (!opt) return;
+      last = opt;
+      const [title, reaction, question] = AFTER[opt.dataset.i];
+      $('willow-title').textContent = title; $('willow-reaction').textContent = reaction; $('willow-q').textContent = question;
+      $('willow-ask').hidden = true; $('willow-after').hidden = false;
+      $('willow-title').focus({ preventScroll: true });
+    });
+    $('willow-again').addEventListener('click', () => {
+      $('willow-after').hidden = true; $('willow-ask').hidden = false; if (last) last.focus({ preventScroll: true });
+    });
+  })();
+  </script>
+
   <!-- Character Drawer -->
   <div class="char-drawer-backdrop" id="char-backdrop" onclick="closeCharDrawer()"></div>
   <div class="char-drawer" id="char-drawer">
@@ -1497,6 +1681,10 @@
     voyager: { icon:"⛵", bg:"#FAEEDA", name:"The Voyager",  vibe:"Purposeful, dynamic, ready",        traits:"Driven · Resilient · Forward",         connection:"Moving forward, goal setting, resilience.",               themes:[{label:"Resilience",bg:"#FAEEDA",text:"#633806"},{label:"Hope",bg:"#FAC775",text:"#412402"}],     copy:"They are ready to make change but need structure and momentum to get there. They may have worked through a difficult period and are looking for a character that reflects their determination." },
     warden:  { icon:"🛡️", bg:"#E6F1FB", name:"The Warden",   vibe:"Protective, structured, solid",     traits:"Steadfast · Protective · Clear",        connection:"Boundary setting, safety, stability, strength.",          themes:[{label:"Boundaries",bg:"#E6F1FB",text:"#0C447C"},{label:"Grounding",bg:"#B5D4F4",text:"#042C53"}], copy:"They have experienced situations where their limits were not respected, or they find it difficult to say no. They may feel unsafe in relationships or need support recognizing what is and is not okay." },
     gardener:{ icon:"🌱", bg:"#EAF3DE", name:"The Gardener", vibe:"Nurturing, kind, patient",           traits:"Compassionate · Gentle · Patient",      connection:"Self-compassion, long-term growth, care.",                themes:[{label:"Growth",bg:"#EAF3DE",text:"#27500A"},{label:"Grounding",bg:"#C0DD97",text:"#173404"}],     copy:"They are hard on themselves and struggle to recognize progress that feels slow or imperfect. They may carry shame or a harsh inner critic and need a character that models gentleness and patience." },
+    dreamer: { icon:"✨", bg:"#FBEAF0", name:"The Dreamer", vibe:"Ethereal, imaginative, open", traits:"Visionary · Open · Hopeful", connection:"Visualization, hope, expanding possibilities.", themes:[{label:"Hope",bg:"#FBEAF0",text:"#72243E"},{label:"Growth",bg:"#F4C0D1",text:"#4B1528"}], copy:"They are navigating hopelessness, low motivation, or difficulty imagining things getting better. They may be drawn to fantasy or storytelling as a way of coping. The Dreamer meets them there and gently opens the door to future-oriented thinking without dismissing how hard the present feels." },
+    weaver: { icon:"🧵", bg:"#EEEDFE", name:"The Weaver", vibe:"Fluid, artistic, connective", traits:"Creative · Empathic · Intuitive", connection:"Processing thoughts, finding patterns, healing.", themes:[{label:"Clarity",bg:"#EEEDFE",text:"#3C3489"},{label:"Growth",bg:"#CECBF6",text:"#26215C"}], copy:"They struggle to put their feelings into words but communicate easily through creativity or metaphor. They may be carrying a lot emotionally and need a character that reflects the complexity of their inner world. The Weaver can help them feel seen without requiring direct disclosure." },
+    anchor: { icon:"⚓", bg:"#E1F5EE", name:"The Anchor", vibe:"Calm, centered, immovable", traits:"Present · Grounded · Steady", connection:"Mindfulness, grounding, being present.", themes:[{label:"Grounding",bg:"#E1F5EE",text:"#085041"},{label:"Clarity",bg:"#9FE1CB",text:"#04342C"}], copy:"They experience anxiety, emotional overwhelm, or difficulty staying present. They may feel like their feelings carry them away and are looking for something solid to hold onto. The Anchor gives them a grounded identity and a framework for using calming strategies during gameplay." },
+    sage: { icon:"🌙", bg:"#F1EFE8", name:"The Sage", vibe:"Wise, reflective, quiet", traits:"Wise · Reflective · Accepting", connection:"Internal clarity, wisdom, acceptance.", themes:[{label:"Clarity",bg:"#F1EFE8",text:"#444441"},{label:"Resilience",bg:"#D3D1C7",text:"#2C2C2A"}], copy:"They are naturally introspective and process deeply before they speak. They may be working toward accepting something difficult or learning to trust their own judgment. The Sage honors their inner world and gives language to the kind of quiet, internal strength they may not yet recognize in themselves." },
   };
 
   function openCharDrawer(id) {
