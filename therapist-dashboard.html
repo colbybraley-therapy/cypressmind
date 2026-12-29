@@ -1034,6 +1034,7 @@
               + Journal Entry
             </button>
           </div>
+          <div class="err" id="hw-problem" role="alert"></div>
           <div id="homework-list"></div>
         </div>
 
@@ -1125,6 +1126,7 @@
             <span class="section-head-title">Clinical Notes</span>
           </div>
           <div id="notes-list"></div>
+          <div class="err" id="note-problem" role="alert"></div>
           <div class="note-input-wrap">
             <textarea class="note-input" id="note-textarea" placeholder="Add a session note…" rows="3"></textarea>
             <button class="note-save-btn" onclick="saveNote()">Save Note</button>
@@ -1149,6 +1151,7 @@
         <p class="modal-title">Assign outside work</p>
         <div class="field"><label>Task description</label><input type="text" id="hw-title" placeholder="e.g. Practice box breathing 3× this week" maxlength="100" /></div>
         <div class="field"><label>Due date (optional)</label><input type="date" id="hw-due" /></div>
+        <div class="err" id="hw-save-problem" role="alert"></div>
         <div class="modal-row">
           <button class="btn-cancel" onclick="closeOverlay('add-homework-overlay')">Cancel</button>
           <button class="btn-save" onclick="saveHomework()">Assign</button>
@@ -1342,6 +1345,7 @@
   }
 
   async function doSignOut() {
+    if (!(await saveNote()) && !confirm("Your half-written note couldn't be saved. Sign out anyway and lose it?")) return;
     await CypressIdle.signOut(db, 'therapist-dashboard-session');   // reloads, so nothing stays on screen
   }
 
@@ -1398,7 +1402,7 @@
   async function passSignInChecks() {
     const fresh = await CypressIdle.start({
       db, key: 'therapist-dashboard-session',
-      beforeSignOut: () => { if (currentClient) saveNote(); },   // keep a half-written note
+      beforeSignOut: () => saveNote(),   // keep a half-written note
     });
     if (!fresh) return false;
     const status = await CypressSecondStep.status(db);
@@ -1491,6 +1495,7 @@
     const active = (allClients || []).filter(c => !c.archived);
     const past   = (allClients || []).filter(c =>  c.archived);
     allClientsCache = active;
+    await moveBrowserNotes(allClients || []);
     await renderRosterStats(active);
     renderFilteredClients(active);
     renderPastClientGrid(past);
@@ -1533,7 +1538,7 @@
     const { data: allClients } = await db.from('clients').select('*').eq('user_id', user.id);
     const client = (allClients || []).find(c => c.id === id);
     const name = client?.name || 'this client';
-    if (!confirm(`Permanently delete ${name}?\n\nThis will erase all of their session history, activities, scores, and responses. This cannot be recovered.\n\nContinue?`)) return;
+    if (!confirm(`Permanently delete ${name}?\n\nThis will erase all of their notes, outside work, session history, activities, scores, and responses. This cannot be recovered.\n\nContinue?`)) return;
     await db.from('session_summaries').delete().eq('client_id', id);
     await db.from('session_responses').delete().eq('client_id', id);
     await db.from('sessions').delete().eq('client_id', id);
@@ -1708,12 +1713,17 @@
   async function openClient(id) {
     const { data: client } = await db.from('clients').select('*').eq('id', id).single();
     if (!client) return;
+    // A half-written note belongs to the client it was written for
+    if (currentClient && currentClient.id !== client.id && !(await saveNote())) {
+      showPage('pg-client');
+      return;
+    }
     currentClient = client;
     // Reset journal state for new client; restore saved email if any
     jLoaded = false;
     jHideStatus();
     jShow([]);   // never leave the last client's entries on screen
-    jClientEmail = localStorage.getItem('j_email_' + client.id) || null;
+    jClientEmail = client.journal_email || null;
     const jei = document.getElementById('j-email-input');
     if (jei) jei.value = jClientEmail || '';
 
@@ -2725,9 +2735,15 @@
      HOMEWORK
   ───────────────────────────────────────── */
   async function loadHomework() {
-    // Load from therapist_notes table with type='homework', or fallback to localStorage
-    const stored = JSON.parse(localStorage.getItem('hw_' + currentClient.id) || '[]');
-    currentHomework = stored;
+    const forClient = currentClient.id;
+    currentHomework = [];
+    renderHomework();
+    const { data, error } = await db.from('client_notes').select('id, body, due, done')
+      .eq('client_id', forClient).eq('kind', 'homework').order('created_at');
+    if (currentClient?.id !== forClient) return;   // another client was opened meanwhile
+    if (error) { noteProblem('hw-problem', "Outside work couldn't be loaded. Reload to try again.", error); return; }
+    noteProblem('hw-problem', '');
+    currentHomework = data;
     renderHomework();
   }
 
@@ -2741,48 +2757,124 @@
       <div class="homework-item">
         <div class="hw-check ${hw.done ? 'checked' : ''}" onclick="toggleHW(${i})"></div>
         <div class="hw-text">
-          <div class="hw-title" style="${hw.done ? 'text-decoration:line-through;opacity:0.5;' : ''}">${esc(hw.title)}</div>
+          <div class="hw-title" style="${hw.done ? 'text-decoration:line-through;opacity:0.5;' : ''}">${esc(hw.body)}</div>
           ${hw.due ? `<div class="hw-due">Due ${esc(hw.due)}</div>` : ''}
         </div>
         <button onclick="deleteHW(${i})" style="background:none;border:none;color:var(--slate-light);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:3px;" title="Remove">×</button>
       </div>`).join('');
   }
 
-  function toggleHW(i) {
-    currentHomework[i].done = !currentHomework[i].done;
-    localStorage.setItem('hw_' + currentClient.id, JSON.stringify(currentHomework));
+  async function toggleHW(i) {
+    const hw = currentHomework[i];
+    const { error } = await db.from('client_notes').update({ done: !hw.done }).eq('id', hw.id);
+    if (error) { noteProblem('hw-problem', "That change wasn't saved. Try again.", error); return; }
+    noteProblem('hw-problem', '');
+    hw.done = !hw.done;
     renderHomework();
   }
 
-  function deleteHW(i) {
-    currentHomework.splice(i, 1);
-    localStorage.setItem('hw_' + currentClient.id, JSON.stringify(currentHomework));
+  async function deleteHW(i) {
+    const hw = currentHomework[i];
+    const { error } = await db.from('client_notes').delete().eq('id', hw.id);
+    if (error) { noteProblem('hw-problem', "That item wasn't removed. Try again.", error); return; }
+    noteProblem('hw-problem', '');
+    currentHomework = currentHomework.filter(h => h.id !== hw.id);
     renderHomework();
   }
 
   function openAddHomework(prefill) {
     document.getElementById('hw-title').value = prefill || '';
     document.getElementById('hw-due').value   = '';
+    noteProblem('hw-save-problem', '');
     openOverlay('add-homework-overlay');
   }
 
-  function saveHomework() {
+  let savingHomework = false;
+  async function saveHomework() {
     const title = document.getElementById('hw-title').value.trim();
     const due   = document.getElementById('hw-due').value;
-    if (!title) return;
-    currentHomework.push({ title, due, done: false });
-    localStorage.setItem('hw_' + currentClient.id, JSON.stringify(currentHomework));
+    if (!title || savingHomework) return;
+    savingHomework = true;
+    const forClient = currentClient.id;
+    const { data, error } = await db.from('client_notes')
+      .insert({ client_id: forClient, kind: 'homework', body: title, due: due || null })
+      .select('id, body, due, done').single();
+    savingHomework = false;
+    // The window stays open, with what was typed, if it wasn't saved
+    if (error) { noteProblem('hw-save-problem', "This wasn't saved. Try again.", error); return; }
+    noteProblem('hw-save-problem', '');
     closeOverlay('add-homework-overlay');
+    if (currentClient?.id !== forClient) return;
+    currentHomework.push(data);
     renderHomework();
   }
 
   /* ─────────────────────────────────────────
      NOTES
   ───────────────────────────────────────── */
+  function noteProblem(id, message, error) {
+    if (error) console.error(message, error);
+    document.getElementById(id).textContent = message;
+  }
+
   async function loadNotes() {
-    const stored = JSON.parse(localStorage.getItem('notes_' + currentClient.id) || '[]');
-    currentNotes = stored;
+    const forClient = currentClient.id;
+    currentNotes = [];
     renderNotes();
+    const { data, error } = await db.from('client_notes').select('id, body, created_at')
+      .eq('client_id', forClient).eq('kind', 'note').order('created_at');
+    if (currentClient?.id !== forClient) return;   // another client was opened meanwhile
+    if (error) { noteProblem('note-problem', "Notes couldn't be loaded. Reload to try again.", error); return; }
+    noteProblem('note-problem', notesLeftBehind ? "Some older notes are still only in this browser. Reload to try moving them again." : '');
+    currentNotes = data;
+    renderNotes();
+  }
+
+  /* Notes, outside work and journal emails used to be plain text in this
+     browser. Move this therapist's into the database, and remove each one from
+     the browser only once the database has it. Items get their ids first, so a
+     move that is interrupted and repeated can't create copies. */
+  let notesLeftBehind = false;
+  async function moveBrowserNotes(clients) {
+    const move = async () => {
+      let left = false;
+      for (const c of clients) {
+        for (const [key, kind] of [['notes_' + c.id, 'note'], ['hw_' + c.id, 'homework']]) {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          try {
+            const items = JSON.parse(raw).map(n => ({ ...n, id: n.id || crypto.randomUUID() }));
+            localStorage.setItem(key, JSON.stringify(items));
+            const now = Date.now();
+            const rows = items.map((n, i) => {
+              const day = kind === 'note' ? Date.parse(n.date + ' 12:00') : NaN;
+              return {
+                id: n.id, client_id: c.id, kind, body: String((kind === 'note' ? n.text : n.title) ?? ''),
+                due: kind === 'homework' && n.due ? n.due : null, done: !!n.done,
+                created_at: new Date((isNaN(day) ? now : day) + i).toISOString(),   // + i keeps their order
+              };
+            });
+            if (rows.length) {
+              const { error } = await db.from('client_notes').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+              if (error) throw error;
+              const { data: saved, error: checkError } = await db.from('client_notes').select('id').in('id', rows.map(r => r.id));
+              if (checkError) throw checkError;
+              if (saved.length !== rows.length) throw new Error('not every item was saved');
+            }
+            localStorage.removeItem(key);
+          } catch (e) { left = true; console.error('moving', kind, e); }
+        }
+        const email = localStorage.getItem('j_email_' + c.id);
+        if (email) {
+          const { error } = c.journal_email ? {} : await db.from('clients').update({ journal_email: email }).eq('id', c.id);
+          if (error) console.error('moving journal email', error);
+          else localStorage.removeItem('j_email_' + c.id);
+        }
+      }
+      notesLeftBehind = left;
+    };
+    // One tab at a time
+    if (navigator.locks) await navigator.locks.request('move-browser-notes', move); else await move();
   }
 
   function renderNotes() {
@@ -2793,18 +2885,31 @@
     }
     list.innerHTML = currentNotes.slice().reverse().map(n => `
       <div class="note-item">
-        <div class="note-text">${esc(n.text)}</div>
-        <div class="note-date">${esc(n.date)}</div>
+        <div class="note-text">${esc(n.body)}</div>
+        <div class="note-date">${esc(formatDate(n.created_at))}</div>
       </div>`).join('');
   }
 
+  let savingNote = null;
+  // True unless there was a note and it could not be saved
   function saveNote() {
-    const txt = document.getElementById('note-textarea').value.trim();
-    if (!txt) return;
-    currentNotes.push({ text: txt, date: new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) });
-    localStorage.setItem('notes_' + currentClient.id, JSON.stringify(currentNotes));
-    document.getElementById('note-textarea').value = '';
-    renderNotes();
+    if (!savingNote) savingNote = writeNote().finally(() => { savingNote = null; });
+    return savingNote;
+  }
+
+  async function writeNote() {
+    const area = document.getElementById('note-textarea');
+    const typed = area.value, txt = typed.trim();
+    if (!txt || !currentClient) return true;
+    const forClient = currentClient.id;
+    const { data, error } = await db.from('client_notes')
+      .insert({ client_id: forClient, kind: 'note', body: txt }).select('id, body, created_at').single();
+    if (error) { noteProblem('note-problem', "This note wasn't saved. Try again.", error); return false; }
+    noteProblem('note-problem', '');
+    // Keep anything typed while it was saving
+    area.value = area.value.startsWith(typed) ? area.value.slice(typed.length) : area.value;
+    if (currentClient?.id === forClient) { currentNotes.push(data); renderNotes(); }
+    return true;
   }
 
   /* ─────────────────────────────────────────
@@ -3085,7 +3190,11 @@
     jClientEmail = jClientEmail.toLowerCase();
     jLoaded = true;
     if (emailInput && !emailInput.value) emailInput.value = jClientEmail;
-    localStorage.setItem('j_email_' + currentClient.id, jClientEmail);
+    if (currentClient.journal_email !== jClientEmail) {
+      currentClient.journal_email = jClientEmail;
+      const { error: emailError } = await db.from('clients').update({ journal_email: jClientEmail }).eq('id', currentClient.id);
+      if (emailError) console.error('saving journal email:', emailError);
+    }
 
     const forClient = currentClient.id, forEmail = jClientEmail;
     const { data, error } = await db.rpc('journal_shared_entries', { p_client_email: forEmail });
