@@ -875,7 +875,7 @@ async function renderOverview(entries) {
     const color  = WORD_COLORS[family] || '#888';
     const pct    = Math.round((count / maxCount) * 95);
     return `<div class="word-row">
-      <div class="word-name">${word}</div>
+      <div class="word-name">${escapeHtml(word)}</div>
       <div class="word-bar-bg"><div class="word-bar" style="width:${pct}%;background:${color};"></div></div>
       <div class="word-count">${count}</div>
     </div>`;
@@ -981,7 +981,7 @@ function renderEntries(entries) {
 
   document.getElementById('entries-list').innerHTML = entries.map(e => {
     const visible = e.shared || e.flagged_for_session;
-    const pathway = formatPathway(e);
+    const pathway = escapeHtml(formatPathway(e));
     return `<div class="entry-card">
       <div class="entry-meta">
         <span class="entry-date">${formatDate(e.created_at)}</span>
@@ -1041,8 +1041,8 @@ function renderSessionPrep(entries) {
     ${flagged.length ? flagged.map(e => `
       <div class="flag-card">
         <div class="flag-title">"I want to talk about this" — ${formatDate(e.created_at)}</div>
-        ${e.entry_text ? `<div style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:10px;">"${e.entry_text.slice(0,120)}…"</div>` : ''}
-        <div class="mood-chips">${(e.mood_words||[]).map(m=>`<span class="mood-chip">${m}</span>`).join('')}</div>
+        ${e.entry_text ? `<div style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:10px;">"${escapeHtml(e.entry_text.slice(0,120))}…"</div>` : ''}
+        <div class="mood-chips">${(e.mood_words||[]).map(m=>`<span class="mood-chip">${escapeHtml(m)}</span>`).join('')}</div>
       </div>`).join('') :
       '<p style="font-size:13px;color:var(--text-tertiary);margin-bottom:16px;">Nothing flagged this week.</p>'
     }
@@ -1053,7 +1053,7 @@ function renderSessionPrep(entries) {
     ${topWords.length ? `
       <div class="flag-card green">
         <div class="flag-title">${topFamilies.map(f=>f.charAt(0).toUpperCase()+f.slice(1)).join(' + ')} ${topFamilies.length > 1 ? 'families' : 'family'} dominant</div>
-        <div class="flag-sub">${topWords.map(([w,c])=>`${w} (${c}×)`).join(', ')}</div>
+        <div class="flag-sub">${topWords.map(([w,c])=>`${escapeHtml(w)} (${c}×)`).join(', ')}</div>
       </div>` :
       '<p style="font-size:13px;color:var(--text-tertiary);margin-bottom:16px;">No mood data this week.</p>'
     }
@@ -1063,7 +1063,7 @@ function renderSessionPrep(entries) {
     <div class="section-label" style="margin-bottom:10px;">Suggested entry points</div>
     ${entryPoints.length ? entryPoints.map((pt, i) => `
       <div class="entry-point">
-        <span class="entry-point-num">${i+1}</span>${pt}
+        <span class="entry-point-num">${i+1}</span>${escapeHtml(pt)}
       </div>`).join('') :
       '<p style="font-size:13px;color:var(--text-tertiary);">Not enough data yet to suggest entry points.</p>'
     }

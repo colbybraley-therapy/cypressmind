@@ -1224,6 +1224,16 @@
   });
   let currentUser = null;
 
+  // Session codes come from the browser's secure random source. A join code is
+  // typed by the client, so it stays 6 characters; a live code also names the
+  // live channel and is never typed, so it is long enough not to be guessed.
+  function randomCode(length) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    return Array.from(crypto.getRandomValues(new Uint8Array(length)), b => chars[b % 32]).join('');
+  }
+  const newJoinCode = () => randomCode(6);
+  const newLiveCode = () => randomCode(16);
+
   CypressDrawer.onSave(async function(summary) {
     if (!summary || !currentClient) return;
 
@@ -1763,7 +1773,7 @@
       const imgWrap  = document.getElementById('sidebar-char-img');
       const imgKey   = (charId === 'custom' && charData2?.archetype) ? charData2.archetype : charId;
       if (CHAR_IMAGES[imgKey]) {
-        imgWrap.innerHTML = `<img src="${CHAR_IMAGES[imgKey]}" alt="${charName}" />`;
+        imgWrap.innerHTML = `<img src="${CHAR_IMAGES[imgKey]}" alt="${esc(charName)}" />`;
         imgWrap.className = 'char-img-wrap';
       } else {
         imgWrap.innerHTML = '🎭';
@@ -1937,7 +1947,7 @@
     e.stopPropagation();
     _cbActivityId = actId;
 
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const code = newJoinCode();
     const base = window.location.origin;
     _cbClientUrl = base + '/adventure/index.html';
 
@@ -1952,13 +1962,13 @@
     CypressDrawer.onEnd(closeCharBuilderSession);
     CypressDrawer.setStatus('Setting up session…');
 
-    const { error: insertError } = await db.from('sessions').insert({
+    const { data: session, error: insertError } = await db.from('sessions').insert({
       client_id:     currentClient.id,
       therapist_id:  currentUser?.id,
       code,
       status:        'waiting',
       activity_type: 'home',
-    });
+    }).select('id, client_key').single();
 
     if (insertError) {
       CypressDrawer.setStatus(`⚠️ ${insertError.message || insertError.code || JSON.stringify(insertError)}`);
@@ -1966,8 +1976,6 @@
       return;
     }
 
-    const { data: session } = await db.from('sessions').select('id').eq('code', code).single();
-    if (!session) { CypressDrawer.setStatus('⚠️ Could not retrieve session. Try again.'); return; }
     _cbSessionId = session.id;
 
     CypressDrawer.setStatus('Waiting for client to join…');
@@ -2097,29 +2105,30 @@
   }
 
   function wmHandleNpcEntered(p) {
+    if (!Object.hasOwn(WM_PORTRAIT, p?.npc_id)) return;   // not one of the 8 villagers
     const wrap = document.getElementById('wm-d-active-wrap');
     if (!wrap) return;
     const portrait = WM_PORTRAIT[p.npc_id] || '';
     wrap.innerHTML = `
       <div class="wm-d-active-card">
         <div class="wm-d-active-header">
-          ${portrait ? `<img class="wm-d-portrait" src="src/assets/portraits/${encodeURIComponent(portrait)}" alt="${p.npc_name}" onerror="this.style.display='none'">` : ''}
+          ${portrait ? `<img class="wm-d-portrait" src="src/assets/portraits/${encodeURIComponent(portrait)}" alt="${esc(p.npc_name)}" onerror="this.style.display='none'">` : ''}
           <div>
-            <div class="wm-d-npc-name">${p.npc_name}</div>
-            <div class="wm-d-npc-loc">${p.location}</div>
+            <div class="wm-d-npc-name">${esc(p.npc_name)}</div>
+            <div class="wm-d-npc-loc">${esc(p.location)}</div>
           </div>
-          <span class="wm-d-boundary-badge">${p.boundary}</span>
+          <span class="wm-d-boundary-badge">${esc(p.boundary)}</span>
           <span class="wm-d-active-badge">NOW ACTIVE</span>
         </div>
-        <div class="wm-d-active-speech">&ldquo;${p.speech}&rdquo;</div>
+        <div class="wm-d-active-speech">&ldquo;${esc(p.speech)}&rdquo;</div>
         <div class="wm-d-active-opts">
           <div class="wm-d-active-opts-label">Client's options</div>
-          ${(p.opts || []).map(o => `
+          ${(Array.isArray(p.opts) ? p.opts : []).map(o => `
             <div class="wm-d-active-opt">
-              <div class="wm-d-active-opt-dot" style="background:${o.color}"></div>
+              <div class="wm-d-active-opt-dot" style="background:${esc(o.color)}"></div>
               <div>
-                <div class="wm-d-active-opt-label" style="color:${o.color}">${o.label}</div>
-                <div>${o.text}</div>
+                <div class="wm-d-active-opt-label" style="color:${esc(o.color)}">${esc(o.label)}</div>
+                <div>${esc(o.text)}</div>
               </div>
             </div>`).join('')}
         </div>
@@ -2129,6 +2138,7 @@
   }
 
   function wmHandleEncounter(p, historical = false, alreadyComplete = false) {
+    if (!Object.hasOwn(WM_PORTRAIT, p?.npc_id)) return;
     const activeWrap = document.getElementById('wm-d-active-wrap');
     if (activeWrap) { activeWrap.innerHTML = ''; activeWrap.style.display = 'none'; }
 
@@ -2142,7 +2152,7 @@
     const idle = document.getElementById('wm-d-idle');
     if (idle) idle.remove();
 
-    const ci    = p.choice_index ?? 0;
+    const ci    = [0, 1, 2].includes(p.choice_index) ? p.choice_index : 0;
     const color = WM_CHOICE_COLORS[ci];
     const bg    = WM_CHOICE_BG[ci];
     const time  = p.timestamp ? new Date(p.timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
@@ -2153,22 +2163,22 @@
     card.dataset.npcId = p.npc_id;
     card.innerHTML = `
       <div class="wm-d-enc-top">
-        ${portrait ? `<img class="wm-d-portrait" src="src/assets/portraits/${encodeURIComponent(portrait)}" alt="${p.npc_name}" onerror="this.style.display='none'">` : ''}
+        ${portrait ? `<img class="wm-d-portrait" src="src/assets/portraits/${encodeURIComponent(portrait)}" alt="${esc(p.npc_name)}" onerror="this.style.display='none'">` : ''}
         <div>
-          <div class="wm-d-npc-name">${p.npc_name}</div>
-          <div class="wm-d-npc-loc">${p.location}</div>
+          <div class="wm-d-npc-name">${esc(p.npc_name)}</div>
+          <div class="wm-d-npc-loc">${esc(p.location)}</div>
         </div>
-        <span class="wm-d-boundary-badge">${p.boundary}</span>
+        <span class="wm-d-boundary-badge">${esc(p.boundary)}</span>
       </div>
       <div class="wm-d-enc-body">
         <div class="wm-d-choice-row">
           <div class="wm-d-choice-dot" style="background:${color}"></div>
           <div>
-            <div class="wm-d-choice-label" style="color:${color}">${p.choice_label}</div>
-            <div class="wm-d-choice-text">${p.choice_text}</div>
+            <div class="wm-d-choice-label" style="color:${color}">${esc(p.choice_label)}</div>
+            <div class="wm-d-choice-text">${esc(p.choice_text)}</div>
           </div>
         </div>
-        <div class="wm-d-reaction">${p.reaction}</div>
+        <div class="wm-d-reaction">${esc(p.reaction)}</div>
         ${alreadyComplete
           ? `<div class="wm-d-badges" style="margin-top:6px"><span style="font-size:10px;color:rgba(237,234,224,.3);font-style:italic">Prior session</span></div>`
           : `<div class="wm-d-badges" style="margin-top:6px">
@@ -2192,7 +2202,7 @@
   }
 
   function wmUpdatePrompts(p, ci, color, bg) {
-    const prompts = p.prompts || WM_PROMPTS[p.npc_id]?.[ci] || [];
+    const prompts = Array.isArray(p.prompts) ? p.prompts : WM_PROMPTS[p.npc_id]?.[ci] || [];
     if (!prompts.length) return;
 
     const wrap = document.getElementById('wm-d-prompts-wrap');
@@ -2203,12 +2213,12 @@
     const card = document.createElement('div');
     card.className = 'wm-d-prompt-card';
     card.innerHTML = `
-      <div class="wm-d-prompt-npc">${p.npc_name} · ${p.location}</div>
+      <div class="wm-d-prompt-npc">${esc(p.npc_name)} · ${esc(p.location)}</div>
       <div class="wm-d-prompt-list">
         ${prompts.map((q, i) => `
           <div class="wm-d-prompt-item">
             <span class="wm-d-prompt-num">${i+1}.</span>
-            <span>${q}</span>
+            <span>${esc(q)}</span>
           </div>`).join('')}
       </div>`;
 
@@ -2287,7 +2297,7 @@
   function launchWheelOfEmotions(actId, e) {
     e.stopPropagation();
     const clientSnapshot = currentClient;
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const code = newLiveCode();
 
     if (document.getElementById('phone-companion-toggle')?.checked) {
       launchWheelWithPhonePairing(clientSnapshot, code);
@@ -2369,7 +2379,7 @@
     wrap.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(20,35,24,.45);display:flex;align-items:center;justify-content:center;padding:20px;';
     wrap.innerHTML = `
       <div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:28px 26px;box-shadow:0 24px 60px rgba(20,35,24,.3);font-family:var(--sans,'DM Sans',system-ui,sans-serif);">
-        <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--slate-light,#7a8a7d);font-weight:700;">Phone companion · ${clientName}</div>
+        <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--slate-light,#7a8a7d);font-weight:700;">Phone companion · ${esc(clientName)}</div>
         <h3 style="font-size:19px;color:var(--hunter-green,#355E3B);margin:6px 0 16px;">Pair your iPhone</h3>
         <div id="pp-code-block" style="text-align:center;background:var(--green-light,#EAF3DE);border-radius:12px;padding:18px 12px;margin-bottom:10px;">
           <div id="pp-code" style="font-family:var(--mono,monospace);font-size:40px;font-weight:700;letter-spacing:.3em;text-indent:.3em;color:var(--hunter-green,#355E3B);">${pair ? pair.code : '——————'}</div>
@@ -2462,29 +2472,19 @@
       if (sessErr) {
         console.error('[WheelOfEmotions] sessions insert failed:', sessErr);
       } else {
-        // session_responses RLS blocks authenticated inserts; use anon bearer (same pattern as adventure/index.html)
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/session_responses`, {
-          method: 'POST',
-          headers: {
-            'apikey':        SUPABASE_KEY,
-            'Authorization': `Bearer ${SUPABASE_KEY}`,
-            'Content-Type':  'application/json',
-            'Prefer':        'return=minimal',
+        const { error: respErr } = await db.from('session_responses').insert({
+          client_id:     clientSnapshot.id,
+          session_id:    session.id,
+          activity_type: 'emotions',
+          step_index:    0,
+          response_data: {
+            emotions_visited:         summary.emotions_visited,
+            spins:                    summary.spins,
+            session_duration_seconds: summary.session_duration_seconds,
+            closed_at:                summary.closed_at,
           },
-          body: JSON.stringify({
-            client_id:     clientSnapshot.id,
-            session_id:    session.id,
-            activity_type: 'emotions',
-            step_index:    0,
-            response_data: {
-              emotions_visited:         summary.emotions_visited,
-              spins:                    summary.spins,
-              session_duration_seconds: summary.session_duration_seconds,
-              closed_at:                summary.closed_at,
-            },
-          }),
         });
-        if (!res.ok) console.error('[WheelOfEmotions] session_responses insert failed:', await res.text());
+        if (respErr) console.error('[WheelOfEmotions] session_responses insert failed:', respErr);
       }
     }
     loadActivities();
@@ -2499,7 +2499,7 @@
   async function launchFinnSparkSpotting(actId, e) {
     e.stopPropagation();
     if (!currentClient) return;
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const code = newLiveCode();
 
     const { data: session, error } = await db.from('sessions').insert({
       client_id:     currentClient.id,
@@ -2507,12 +2507,12 @@
       code,
       status:        'active',
       activity_type: 'finn_spark_spotting',
-    }).select('id').single();
+    }).select('id, client_key').single();
 
     if (error) { console.error('[SparkSpotting] session insert failed:', error); return; }
 
-    broadcastToClientPortal('finn_spark_spotting', code, session.id);
-    window.open('src/activities/adventures/finn-spark-spotting.html?session=' + encodeURIComponent(session.id), '_blank');
+    broadcastToClientPortal('finn_spark_spotting', code, session.client_key);
+    window.open('src/activities/adventures/finn-spark-spotting.html#k=' + encodeURIComponent(session.client_key), '_blank');
     loadSessionHistory();
   }
 
@@ -2521,7 +2521,7 @@
     _wmActivityId = actId;
     _wmAllComplete = false;
 
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const code = newJoinCode();
     _wmBase = window.location.origin;
     _wmClientUrl = _wmBase + '/adventure/index.html';
 
@@ -2536,24 +2536,22 @@
     CypressDrawer.onEnd(closeWillowmereSession);
     CypressDrawer.setStatus('Setting up session…');
 
-    const { error: insertError } = await db.from('sessions').insert({
+    const { data: session, error: insertError } = await db.from('sessions').insert({
       client_id:     currentClient.id,
       therapist_id:  currentUser?.id,
       code,
       status:        'waiting',
       activity_type: 'willowmere_boundaries',
-    });
+    }).select('id, client_key').single();
 
     if (insertError) {
       CypressDrawer.setStatus(`⚠️ ${insertError.message || insertError.code || JSON.stringify(insertError)}`);
       return;
     }
 
-    const { data: session } = await db.from('sessions').select('id').eq('code', code).single();
-    if (!session) { CypressDrawer.setStatus('⚠️ Could not retrieve session. Try again.'); return; }
 
     _wmSessionId = session.id;
-    broadcastToClientPortal('willowmere_boundaries', code, session.id);
+    broadcastToClientPortal('willowmere_boundaries', code, session.client_key);
     CypressDrawer.setStatus('Waiting for client to join…');
 
     if (_wmSessionChannel) db.removeChannel(_wmSessionChannel);
@@ -2573,7 +2571,7 @@
       .subscribe();
 
     if (_wmChannel) db.removeChannel(_wmChannel);
-    _wmChannel = db.channel(`quest-${session.id}`)
+    _wmChannel = db.channel(`quest-${session.client_key}`)
       .on('broadcast', { event: 'willowmere_started' }, async () => {
         wmDrawerInit();
         CypressDrawer.open();
@@ -2621,6 +2619,8 @@
       loadActivities();
       loadClientStats();
     }
+    // Ending the session also turns off the client's link
+    if (_wmSessionId) await db.from('sessions').update({ status: 'completed' }).eq('id', _wmSessionId);
     _wmAllComplete = false;
     _wmSessionId = null;
   }
@@ -2645,8 +2645,8 @@
       <div class="homework-item">
         <div class="hw-check ${hw.done ? 'checked' : ''}" onclick="toggleHW(${i})"></div>
         <div class="hw-text">
-          <div class="hw-title" style="${hw.done ? 'text-decoration:line-through;opacity:0.5;' : ''}">${hw.title}</div>
-          ${hw.due ? `<div class="hw-due">Due ${hw.due}</div>` : ''}
+          <div class="hw-title" style="${hw.done ? 'text-decoration:line-through;opacity:0.5;' : ''}">${esc(hw.title)}</div>
+          ${hw.due ? `<div class="hw-due">Due ${esc(hw.due)}</div>` : ''}
         </div>
         <button onclick="deleteHW(${i})" style="background:none;border:none;color:var(--slate-light);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:3px;" title="Remove">×</button>
       </div>`).join('');
@@ -2788,7 +2788,7 @@
 
       if (s.activity_type === 'zen-breathing' && sum) {
         const dur = sum.duration_seconds ? Math.round(sum.duration_seconds / 60) + ' min' : '';
-        const rooms = Array.isArray(sum.responses) ? sum.responses.map(r => r.room).join(' · ') : '';
+        const rooms = Array.isArray(sum.responses) ? sum.responses.map(r => esc(r.room)).join(' · ') : '';
         return `<div class="session-row" style="flex-direction:column;align-items:flex-start;gap:5px;padding:12px 14px">
           <div style="display:flex;align-items:center;gap:8px;width:100%">
             <div class="session-dot" style="background:var(--hunter-green);flex-shrink:0"></div>
@@ -2829,7 +2829,7 @@
     btn.disabled = true;
     btn.textContent = 'Creating…';
 
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const code = newJoinCode();
     const { error } = await db.from('sessions').insert({ client_id: currentClient.id, therapist_id: currentUser?.id, code, status: 'waiting', activity_type: 'home' });
 
     if (error) {
@@ -2906,12 +2906,12 @@
     });
   }
 
-  function broadcastToClientPortal(activityType, code, sessionId) {
+  function broadcastToClientPortal(activityType, code, key) {
     if (!portalChannel) return;
     portalChannel.send({
       type: 'broadcast',
       event: 'session-ready',
-      payload: { activityType, code, sessionId: sessionId || null },
+      payload: { activityType, code, key: key || null },
     });
   }
 

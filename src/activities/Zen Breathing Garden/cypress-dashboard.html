@@ -321,6 +321,11 @@
   function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},1500); }
 
   // ---- feed rendering ----
+  function esc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   function feedLine(cls, ts, html){
     var empty = $('feedEmpty'); if (empty) empty.remove();
     var el = document.createElement('div');
@@ -341,18 +346,18 @@
         feedLine('enter', ts, pill(room) + 'entered');
         break;
       case 'progress':
-        if (d.completed) feedLine('progress', ts, pill(room) + 'completed <b>'+d.cycles+' of '+d.target+'</b>');
-        else if (d.summary) feedLine('progress', ts, pill(room) + d.summary);
+        if (d.completed) feedLine('progress', ts, pill(room) + 'completed <b>'+esc(d.cycles)+' of '+esc(d.target)+'</b>');
+        else if (d.summary) feedLine('progress', ts, pill(room) + esc(d.summary));
         break;
       case 'choice':
-        feedLine('choice', ts, pill(room) + d.label + ' → <b>'+d.value+'</b>');
+        feedLine('choice', ts, pill(room) + esc(d.label) + ' → <b>'+esc(d.value)+'</b>');
         break;
       case 'reflect':
-        feedLine('reflect', ts, pill(room) + 'felt <b>'+(d.label||d.feeling)+'</b>');
+        feedLine('reflect', ts, pill(room) + 'felt <b>'+esc(d.label||d.feeling)+'</b>');
         break;
       case 'note':
-        if (d.kind === 'let-go') feedLine('note', ts, 'let go of: “'+d.text+'”');
-        else feedLine('note', ts, '“'+d.text+'”');
+        if (d.kind === 'let-go') feedLine('note', ts, 'let go of: “'+esc(d.text)+'”');
+        else feedLine('note', ts, '“'+esc(d.text)+'”');
         break;
       case 'leave':
         // movement is implied by the next 'enter'; keep the feed clean
@@ -420,18 +425,18 @@
     $('summaryMeta').textContent = sum.sessionCode + ' · ' + fmt(sum.durationSec) + ' · ' + sum.rooms.length + ' rooms';
     var rows = $('summaryRows'); rows.innerHTML = '';
     sum.rooms.forEach(function (r) {
-      var feel = r.feeling ? '<span class="feel '+(FEEL_CLASS[r.feeling]||'')+'">'+(r.feeling)+'</span>' : '';
+      var feel = r.feeling ? '<span class="feel '+(FEEL_CLASS[r.feeling]||'')+'">'+esc(r.feeling)+'</span>' : '';
       var extras = [];
       if (r.extra){
-        if (r.extra.calm_color) extras.push('calm: '+r.extra.calm_color);
-        if (r.extra.release_color) extras.push('release: '+r.extra.release_color);
-        if (r.extra.category) extras.push('grounding: '+r.extra.category);
+        if (r.extra.calm_color) extras.push('calm: '+esc(r.extra.calm_color));
+        if (r.extra.release_color) extras.push('release: '+esc(r.extra.release_color));
+        if (r.extra.category) extras.push('grounding: '+esc(r.extra.category));
         if (r.extra.regions && r.extra.regions.length) extras.push(r.extra.regions.length+' regions');
       }
-      var note = r.note ? '<div class="r-note">“'+r.note+'”</div>' : (r.extra && r.extra.letGo ? '<div class="r-note">let go of: “'+r.extra.letGo+'”</div>' : '');
+      var note = r.note ? '<div class="r-note">“'+esc(r.note)+'”</div>' : (r.extra && r.extra.letGo ? '<div class="r-note">let go of: “'+esc(r.extra.letGo)+'”</div>' : '');
       rows.insertAdjacentHTML('beforeend',
-        '<div class="srow"><div class="r-top"><b>'+r.room+'</b>'+feel+'</div>'+
-        '<div class="r-meta">'+r.practice+' · '+r.cycles+' · '+fmt(r.seconds)+(extras.length?' · '+extras.join(' · '):'')+(r.completed?'':' · left early')+'</div>'+note+'</div>');
+        '<div class="srow"><div class="r-top"><b>'+esc(r.room)+'</b>'+feel+'</div>'+
+        '<div class="r-meta">'+esc(r.practice)+' · '+esc(r.cycles)+' · '+fmt(r.seconds)+(extras.length?' · '+extras.join(' · '):'')+(r.completed?'':' · left early')+'</div>'+note+'</div>');
     });
     $('summary').classList.add('show');
   }

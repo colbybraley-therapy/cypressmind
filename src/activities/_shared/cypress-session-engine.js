@@ -33,7 +33,12 @@
   };
   var FEELING_LABEL = { calmer: 'Calmer', same: 'About the same', unsettled: 'Still unsettled' };
 
-  function newCode() { return 'GARDEN-' + Math.floor(1000 + Math.random() * 9000); }
+  /* The code names the live channel, so it must not be guessable. */
+  function newCode() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+    crypto.getRandomValues(new Uint8Array(12)).forEach(function (b) { out += chars[b % 32]; });
+    return 'GARDEN-' + out;
+  }
   function now() { return Date.now(); }
 
   /* ----------------------------- transports ----------------------------- */
