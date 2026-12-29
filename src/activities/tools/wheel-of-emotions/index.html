@@ -152,24 +152,45 @@
     position: absolute; z-index: 3; top: 12px; left: 0; right: 0;
     display: flex; justify-content: center; padding: 0 14px; pointer-events: none;
   }
-  .slot { flex: 0 1 38px; min-width: 0; display: flex; justify-content: center; }
+  .shelf:empty { display: none; }
+  /* the cord they hang from */
+  .shelf::before {
+    content: ''; position: absolute; left: 6%; right: 6%; top: -1px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #4a3222 12%, #7a5836 50%, #4a3222 88%, transparent);
+  }
+  .slot { flex: 0 1 50px; min-width: 0; display: flex; justify-content: center; }
+  .slot:nth-child(3n+2) { padding-top: 7px; }
+  .slot:nth-child(3n+2) .lantern::after { content: ''; position: absolute; left: calc(50% - .7px); bottom: 99%; width: 1.4px; height: 8px; background: #4a3222; }
   .lantern {
     --c: #F5C842;
-    position: relative; flex: none; width: 24px; height: 31px;
-    border-radius: 46% 46% 42% 42%;
-    background: radial-gradient(ellipse at 50% 66%, #fffbe8 8%, var(--c) 58%, color-mix(in srgb, var(--c) 62%, #2a1f4a));
-    box-shadow: 0 0 20px 3px color-mix(in srgb, var(--c) 70%, transparent);
-    transform-origin: 50% -8px;
-    animation: sway 4.5s ease-in-out infinite alternate;
+    position: relative; flex: none; width: min(36px, 150%); aspect-ratio: 120 / 190;
+    transform-origin: 50% 0;
+    animation: sway 4.2s ease-in-out infinite alternate;
   }
-  .lantern::before, .lantern::after {
-    content: ''; position: absolute; left: 50%; transform: translateX(-50%);
-    background: #4b3a2a; border-radius: 3px;
+  .lantern img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .lantern .lit { animation: flicker 3.1s linear infinite; }
+  .lantern::before {
+    content: ''; position: absolute; left: -75%; right: -75%; top: -14%; bottom: -2%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 72%, #fff6d8), color-mix(in srgb, var(--c) 34%, transparent) 46%, transparent);
+    opacity: .6; animation: flicker 3.1s linear infinite;
   }
-  .lantern::before { top: -4px; width: 12px; height: 5px; }
-  .lantern::after { bottom: -3px; width: 9px; height: 4px; }
-  .slot:nth-child(odd) .lantern { animation-delay: -2.2s; }
-  @keyframes sway { from { rotate: -5deg; } to { rotate: 5deg; } }
+  .slot:nth-child(3n+1) .lantern, .slot:nth-child(3n+1) .lit { animation-delay: -1.3s; }
+  .slot:nth-child(3n+2) .lantern, .slot:nth-child(3n+2) .lit { animation-delay: -2.7s; }
+  @keyframes flicker { 0%,100% { opacity: .94; } 13% { opacity: .84; } 21% { opacity: .97; } 46% { opacity: .87; } 58% { opacity: 1; } 79% { opacity: .85; } 88% { opacity: .95; } }
+
+  /* The lantern being made, full size in the middle of the scene */
+  .lantern.big {
+    position: fixed; z-index: 4; pointer-events: none;
+    width: min(190px, 30dvh); left: 50%; top: 45%;
+    margin-left: calc(min(190px, 30dvh) / -2); margin-top: calc(min(190px, 30dvh) * -.79);
+  }
+  .lantern.big::before { left: -110%; right: -110%; top: -40%; bottom: -28%; }
+  .lantern.big b {
+    position: absolute; left: 0; right: 0; top: 43%; text-align: center; white-space: nowrap;
+    font-family: 'Cinzel', serif; font-weight: 700; color: #3b1d3f;
+    font-size: calc(min(190px, 30dvh) * .82 / (max(6, var(--len)) * .8));
+  }
+  @keyframes sway { from { rotate: -4.5deg; } to { rotate: 4.5deg; } }
 
   /* ── THE FEELING ── */
   .landed-card {
@@ -230,7 +251,7 @@
   @keyframes a-fade    { 50% { opacity: .5; } }
 
   .heard {
-    position: absolute; z-index: 4; left: 0; right: 0; top: 50%; margin-top: -1em;
+    position: absolute; z-index: 4; left: 0; right: 0; top: calc(45% + min(190px, 30dvh) * .92);
     text-align: center; pointer-events: none; opacity: 0;
     font-family: 'Crimson Pro', serif; font-style: italic; font-size: clamp(23px, 4.4vw, 34px);
     text-shadow: 0 1px 14px rgba(26,20,52,1), 0 1px 3px rgba(26,20,52,.8);
@@ -245,7 +266,7 @@
     gap: 20px 10px; max-width: 760px; margin: 30px 0 26px;
   }
   .closing-word-chip { width: 100px; display: flex; flex-direction: column; align-items: center; gap: 9px; }
-  .closing-word-chip .lantern { width: 34px; height: 44px; }
+  .closing-word-chip .lantern { width: 46px; }
   .closing-word-chip span {
     font-family: 'Cinzel', serif; font-weight: 600; font-size: 14px;
     opacity: 0; transition: opacity .9s ease; text-shadow: 0 1px 6px rgba(20,18,50,1);
@@ -253,7 +274,7 @@
   .closing-word-chip.show span { opacity: 1; }
   .many .closing-word-chip { width: 82px; gap: 7px; }
   .many .closing-words-grid, .many.closing-words-grid { gap: 13px 4px; margin: 20px 0 18px; }
-  .many .closing-word-chip .lantern { width: 25px; height: 32px; }
+  .many .closing-word-chip .lantern { width: 30px; }
   .many .closing-word-chip span { font-size: 11.5px; }
   .closing-affirmation {
     font-family: 'Crimson Pro', serif; font-size: clamp(20px, 3.6vw, 27px); line-height: 1.45;
@@ -280,7 +301,7 @@
 
   /* ── LESS MOTION: chosen here, or by the device's own setting ── */
   .calm .landed-word span { animation: none; }
-  .calm .lantern, .calm .scene-art { animation: none; }
+  .calm .lantern, .calm .lantern::before, .calm .lantern img, .calm .scene-art { animation: none; }
   .calm .wheel-stage.waiting-tap::after { animation: none; opacity: .6; }
   .calm .wheel-place { transition: opacity .8s ease; }
   .calm[data-stage="feeling"] .wheel-place { transform: none; }
@@ -385,6 +406,7 @@
 <script src="../../_shared/therapist-overlay.js"></script>
 <!-- Therapist drawer, used in single-device mode (?mode=single) where both roles share this page -->
 <script src="wheel-drawer.js"></script>
+<script src="wheel-lantern.js"></script>
 <script src="wheel-scene.js"></script>
 <script src="wheel-sound.js"></script>
 
@@ -569,6 +591,17 @@ const TAU = Math.PI * 2;
 let canvas, ctx, rot = 0, sliceWeight = [], sliceDim = 0, grain = null;
 const wheelFont = "'Cinzel', serif";
 
+/* Pegs around the rim: one on every slice edge, with more between as slices
+   leave, so the pointer always has plenty to click against */
+function pegAngles() {
+  const edges = sliceEdges(), each = Math.max(1, Math.round(22 / Math.max(1, SESSION.remaining.length)));
+  const pegs = [];
+  for (let i = 0; i < edges.length - 1; i++) {
+    for (let k = 0; k < each; k++) pegs.push(edges[i] + (edges[i + 1] - edges[i]) * k / each);
+  }
+  return pegs;
+}
+
 function sliceEdges() {
   const total = sliceWeight.reduce((a, b) => a + b, 0) || 1;
   const edges = [0];
@@ -659,8 +692,8 @@ function drawWheel() {
   ctx.fillStyle = well; ctx.fillRect(0, 0, size, size);
   ctx.restore();
 
-  // Pegs, one per slice edge
-  edges.slice(0, -1).forEach(a => {
+  pegs = pegAngles();
+  pegs.forEach(a => {
     const x = c + Math.cos(a) * (c - rim * 0.55), y = c + Math.sin(a) * (c - rim * 0.55);
     ctx.beginPath(); ctx.arc(x, y, rim * 0.34, 0, TAU);
     ctx.fillStyle = '#fff8dc'; ctx.shadowColor = '#ffe08a'; ctx.shadowBlur = 8; ctx.fill();
@@ -691,20 +724,23 @@ function sliceAtPointer() {
 ─────────────────────────────────────────────────────────────── */
 let motion = null;          // the running spin, if any
 let drag = null;
-let under = 0, flap = 0, flapV = 0, lastTick = 0;
+let pegs = [], lastPeg = 0, flap = 0, flapV = 0, lastTick = 0;
 
 function turnTo(angle, now, dt) {
   const v = dt > 0 ? (angle - rot) / dt : 0;      // radians per ms
   rot = angle;
   canvas.style.transform = `rotate(${rot}rad)`;
 
-  const i = sliceAtPointer();
-  if (i !== under) {
-    under = i;
+  // Each peg that passes knocks the pointer and makes one click
+  const at = mod(-rot);
+  let peg = pegs.length - 1;
+  for (let i = 0; i < pegs.length; i++) if (at < pegs[i]) { peg = i - 1; break; }
+  if (peg !== lastPeg) {
+    lastPeg = peg;
     if (SESSION.isSpinning || drag) {
       const speed = Math.min(1, Math.abs(v) / 0.02);
-      flapV += (v > 0 ? -1 : 1) * (0.05 + speed * 0.1);
-      WheelSound.breath(speed);
+      flapV += (v > 0 ? -1 : 1) * (0.07 + speed * 0.08);
+      WheelSound.click(speed);
       throwSparks(v, speed);
     }
   }
@@ -713,7 +749,7 @@ function turnTo(angle, now, dt) {
 
 function throwSparks(v, speed) {
   const r = $('wheel-stage').getBoundingClientRect();
-  const color = FAMILIES[SESSION.pool[SESSION.remaining[under]].family].color;
+  const color = FAMILIES[SESSION.pool[SESSION.remaining[sliceAtPointer()]].family].color;
   for (let k = 0; k < 1 + speed * 3; k++) {
     WheelScene.sparks(r.right - 4, r.top + r.height / 2 + (Math.random() - 0.5) * 20,
       40 + Math.random() * 130 * speed, (v > 0 ? 1 : -1) * (60 + Math.random() * 300 * speed), color);
@@ -763,7 +799,6 @@ function spin(flick = 0) {
   travel += mod(dir * (stopAt - pulled) - travel);
   const duration = travel * power / v0;
   const start = performance.now();
-  if (windup) WheelSound.windup();
 
   motion = (now, dt) => {
     const t = Math.max(0, now - start);   // a frame can be stamped just before the tap
@@ -932,10 +967,10 @@ window.markDiscussed = function(note = '') {
   hangLantern(word);
   WheelSound.heard();
   $('heard').animate(
-    [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }],
-    { duration: 2000, delay: 100 });
+    [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }],
+    { duration: 2300, delay: calm ? 0 : 700 });
 
-  later(2000, () => {
+  later(calm ? 1800 : 2900, () => {
     setStage('wheel');
     WheelScene.mood('dusk');
     later(calm ? 100 : 700, () => animate(calm ? 200 : 900, k => {
@@ -985,25 +1020,59 @@ function glide(els, change, opts) {
   });
 }
 
+/* The word goes into a paper lantern, the lantern catches light, then it
+   floats up and hangs with the others */
 function hangLantern(word) {
-  const shelf = $('shelf');
+  const shelf = $('shelf'), color = FAMILIES[word.family].color;
   const slot = document.createElement('div');
   slot.className = 'slot';
-  const lantern = document.createElement('div');
-  lantern.className = 'lantern';
-  lantern.style.setProperty('--c', FAMILIES[word.family].color);
+  const lantern = WheelLantern.make(color);
   lantern.dataset.word = word.word;
   slot.appendChild(lantern);
   glide([...shelf.querySelectorAll('.lantern')], () => shelf.appendChild(slot), { ms: 900 });
 
   if (calm) { lantern.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 800 }); return; }
-  const r = lantern.getBoundingClientRect();
-  const dx = innerWidth / 2 - r.left - r.width / 2, dy = innerHeight / 2 - r.top - r.height / 2;
-  lantern.animate([
-    { transform: `translate(${dx}px,${dy}px) scale(.5)`, opacity: 0 },
-    { transform: `translate(${dx}px,${dy - 20}px) scale(4.2)`, opacity: 1, offset: 0.3, easing: 'cubic-bezier(.5,0,.3,1)' },
-    { transform: 'none', opacity: 1 },
-  ], { duration: 2300, easing: 'cubic-bezier(.2,.8,.3,1)' });
+
+  const big = WheelLantern.make(color);
+  big.classList.add('big');
+  big.style.setProperty('--len', word.word.length);
+  const name = document.createElement('b');
+  name.textContent = word.word;
+  big.appendChild(name);
+  document.body.appendChild(big);
+
+  const lit = big.querySelector('.lit');
+  const LIGHT = 650, FLY = 2050, UP = 1350, END = FLY + UP;
+  big.animate([{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], { duration: 600, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+  // Paper stays dark, then the flame takes: a small catch, a dip, then full
+  const take = [{ opacity: 0 }, { opacity: 0.55, offset: 0.25 }, { opacity: 0.3, offset: 0.4 }, { opacity: 1 }];
+  lit.animate(take, { duration: 750, delay: LIGHT, fill: 'backwards' });
+  big.animate(take.map(k => ({ ...k, opacity: k.opacity * 0.6 })), { duration: 750, delay: LIGHT, fill: 'backwards', pseudoElement: '::before' });
+
+  // These two run to the end even if the session closes, so nothing is left behind
+  setTimeout(() => {
+    const r = big.getBoundingClientRect();
+    WheelScene.burst(r.left + r.width / 2, r.top + r.height * 0.55, color, 20);
+  }, LIGHT + 420);
+  setTimeout(() => {
+    name.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
+    const from = big.getBoundingClientRect(), to = lantern.getBoundingClientRect();
+    const k = lantern.offsetWidth / big.offsetWidth || 0.2;
+    const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top - from.top;
+    // Lifts first, drifting to one side, then is drawn in to its place
+    big.animate([
+      { transform: 'none', easing: 'cubic-bezier(.45,0,.7,.6)' },
+      { transform: `translate(${dx * 0.35 + 46}px,${dy * 0.45}px) scale(${(1 + k) / 2}) rotate(5deg)`, offset: 0.5, easing: 'cubic-bezier(.3,.5,.3,1)' },
+      { transform: `translate(${dx}px,${dy}px) scale(${k})` },
+    ], { duration: UP, fill: 'forwards' });
+  }, FLY);
+  lantern.animate([{ opacity: 0 }, { opacity: 0 }], { duration: END });
+  setTimeout(() => {
+    big.remove();
+    // Swings on the cord as it takes the weight
+    lantern.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(17deg)' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(0)' }],
+      { duration: 1900, easing: 'ease-in-out' });
+  }, END);
 }
 
 /* ───────────────────────────────────────────────────────────────
@@ -1019,6 +1088,8 @@ function showClosingScreen() {
   motion = null;
   WheelScene.gust(0);
   hideLandedCard();
+  document.querySelectorAll('.lantern.big').forEach(b => b.remove());
+  document.querySelectorAll('#shelf .lantern').forEach(l => l.getAnimations().forEach(a => { if (!(a instanceof CSSAnimation)) a.cancel(); }));
 
   const n = SESSION.spins.length, grid = $('closing-words-grid');
   $('closing-count').textContent = n ? `Today you sat with ${n} feeling${n !== 1 ? 's' : ''}.` : '';

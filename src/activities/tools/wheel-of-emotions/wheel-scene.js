@@ -55,6 +55,12 @@
     return (sprites[color] = c);
   }
 
+  var papers = {};
+  function paper(color) {
+    if (!papers[color]) { papers[color] = new Image(); papers[color].src = global.WheelLantern.uri(color, true); }
+    return papers[color];
+  }
+
   function puff() {
     if (sprites.puff) return sprites.puff;
     var c = document.createElement('canvas'); c.width = c.height = 256;
@@ -133,7 +139,7 @@
     night: { rate: 2.6, make: function () {
       if (lanternsOut >= 46) return;
       lanternsOut++;
-      add({ kind: 'lantern', x: rnd(W * 0.02, W * 0.98), y: H * rnd(0.52, 0.72), vx: rnd(-5, 7), vy: rnd(-26, -12), r: rnd(5, 13), max: 60, color: lanternColors[Math.floor(rnd(0, lanternColors.length))] });
+      add({ kind: 'lantern', x: rnd(W * 0.02, W * 0.98), y: H * rnd(0.52, 0.72), vx: rnd(-5, 7), vy: rnd(-26, -12), r: rnd(6, 17), max: 60, color: lanternColors[Math.floor(rnd(0, lanternColors.length))] });
     } },
   };
 
@@ -266,12 +272,16 @@
         g.beginPath(); g.moveTo(p.x - r, p.y); g.quadraticCurveTo(p.x - r / 2, p.y - 12, p.x, p.y); g.stroke();
         break;
       case 'lantern':
-        g.globalAlpha = a * 0.55; g.drawImage(glow(p.color), p.x - r * 2.6, p.y - r * 2.6, r * 5.2, r * 5.2);
+        g.globalAlpha = a * 0.5; g.drawImage(glow(p.color), p.x - r * 3, p.y - r * 3, r * 6, r * 6);
         g.globalCompositeOperation = 'source-over';
-        g.globalAlpha = a; g.fillStyle = p.color;
-        g.beginPath(); g.ellipse(p.x, p.y, r * 0.5, r * 0.66, 0, 0, 6.29); g.fill();
-        g.globalAlpha = a * 0.8; g.fillStyle = '#fff4d0';
-        g.beginPath(); g.ellipse(p.x, p.y + r * 0.2, r * 0.25, r * 0.32, 0, 0, 6.29); g.fill();
+        var im = paper(p.color);
+        if (im.complete && im.naturalWidth) {
+          g.save();
+          g.globalAlpha = a * (0.88 + 0.12 * Math.sin(clock * 5 + p.seed));
+          g.translate(p.x, p.y); g.rotate(Math.sin(clock * 0.9 + p.seed) * 0.09);
+          g.drawImage(im, -r * 0.9, -r * 1.3, r * 1.8, r * 2.85);
+          g.restore();
+        }
         break;
     }
   }
