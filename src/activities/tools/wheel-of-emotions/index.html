@@ -1181,7 +1181,7 @@ function initSingleDeviceTherapist(transport) {
   }
 
   WheelDrawer.launch({
-    client:       _params.get('client') || 'Client',
+    client:       new URLSearchParams(window.location.hash.slice(1)).get('client') || 'Client',
     code:         SESSION_CODE,
     transport:    transport,
     singleDevice: true,
