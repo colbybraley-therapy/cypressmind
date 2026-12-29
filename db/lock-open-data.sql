@@ -37,7 +37,14 @@ create policy "therapist reads own quests" on public.quest_sessions
     where s.id::text = quest_sessions.id::text and s.therapist_id = auth.uid()));
 
 -- Turn off the two journal lookups until they check who is asking
-revoke execute on function public.get_client_id_by_email(text) from public, anon, authenticated;
-revoke execute on function public.get_journal_entries_for_client(text) from public, anon, authenticated;
+-- (add-journal-consent.sql later removes them for good)
+do $$ begin
+  if to_regprocedure('public.get_client_id_by_email(text)') is not null then
+    revoke execute on function public.get_client_id_by_email(text) from public, anon, authenticated;
+  end if;
+  if to_regprocedure('public.get_journal_entries_for_client(text)') is not null then
+    revoke execute on function public.get_journal_entries_for_client(text) from public, anon, authenticated;
+  end if;
+end $$;
 
 commit;

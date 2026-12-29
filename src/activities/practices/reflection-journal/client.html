@@ -630,6 +630,7 @@
       <div class="eyebrow">Reflection Journal</div>
       <h1 id="welcome-headline">This is your space.</h1>
       <p class="sub" id="welcome-sub">Write whatever feels true today. Nothing here is graded.</p>
+      <div id="connections" style="margin-top:22px;"></div>
     </div>
     <div class="btn-stack">
       <button class="btn-primary" onclick="showScreen('screen-moodcheckin')">Begin</button>
@@ -786,14 +787,14 @@
   <div class="screen-inner">
     <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
       <div class="affirmation" id="affirmation-text">Saved.</div>
-      <p class="sub" style="margin-bottom:28px;">Your entry is here whenever you want to come back to it.</p>
+      <p class="sub" style="margin-bottom:28px;">Your entry is here whenever you want to come back to it. Your therapist can't see it, or your mood words, unless you share it.</p>
 
       <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
         <div class="share-option" id="share-opt-therapist" onclick="toggleShare('therapist')">
           <div class="share-option-icon">♡</div>
           <div class="share-option-text">
             <div class="share-option-title">Share with my therapist</div>
-            <div class="share-option-sub">They'll be able to read this entry.</div>
+            <div class="share-option-sub">They'll be able to read this entry and see its mood words.</div>
           </div>
           <div class="share-option-check" id="check-therapist"></div>
         </div>
@@ -802,18 +803,9 @@
           <div class="share-option-icon">★</div>
           <div class="share-option-text">
             <div class="share-option-title">I want to talk about this</div>
-            <div class="share-option-sub">Flagged for your next session.</div>
+            <div class="share-option-sub">Shares this entry and flags it for your next session.</div>
           </div>
           <div class="share-option-check" id="check-flag"></div>
-        </div>
-
-        <div class="share-option" id="share-opt-week" onclick="toggleShare('week')">
-          <div class="share-option-icon">◷</div>
-          <div class="share-option-text">
-            <div class="share-option-title">Share my week with my therapist</div>
-            <div class="share-option-sub">A summary of this week's entries.</div>
-          </div>
-          <div class="share-option-check" id="check-week"></div>
         </div>
       </div>
     </div>
@@ -1131,7 +1123,6 @@ let state = {
   entryText:        '',
   shared:           false,
   flagged:          false,
-  weekReview:       false,
   bridgeDismissed:  false,
   activeFamily:     'joy',
 };
@@ -1367,9 +1358,8 @@ function showSaveScreen() {
   // Reset share state
   state.shared    = false;
   state.flagged   = false;
-  state.weekReview = false;
-  ['therapist', 'flag', 'week'].forEach(k => {
-    document.getElementById('share-opt-' + (k === 'therapist' ? 'therapist' : k === 'flag' ? 'flag' : 'week'))
+  ['therapist', 'flag'].forEach(k => {
+    document.getElementById('share-opt-' + k)
       .classList.remove('selected');
     document.getElementById('check-' + k).textContent = '';
   });
@@ -1382,9 +1372,9 @@ function showSaveScreen() {
 }
 
 function toggleShare(type) {
-  const mapping = { therapist: 'shared', flag: 'flagged', week: 'weekReview' };
-  const optId   = { therapist: 'share-opt-therapist', flag: 'share-opt-flag', week: 'share-opt-week' };
-  const checkId = { therapist: 'check-therapist', flag: 'check-flag', week: 'check-week' };
+  const mapping = { therapist: 'shared', flag: 'flagged' };
+  const optId   = { therapist: 'share-opt-therapist', flag: 'share-opt-flag' };
+  const checkId = { therapist: 'check-therapist', flag: 'check-flag' };
 
   state[mapping[type]] = !state[mapping[type]];
   const el = document.getElementById(optId[type]);
@@ -1412,9 +1402,8 @@ async function finalizeAndReturn() {
     theme:               state.theme,
     prompt_used:         state.prompts ? state.prompts.join(' | ') : (state.prompt || null),
     entry_text:          state.entryText || null,
-    shared:              state.shared,
+    shared:              state.shared || state.flagged,   // flagging shares the entry; the button says so
     flagged_for_session: state.flagged,
-    week_review:         state.weekReview,
   });
 
   if (error) {
@@ -1435,7 +1424,6 @@ async function finalizeAndReturn() {
   state.entryText       = '';
   state.shared          = false;
   state.flagged         = false;
-  state.weekReview      = false;
 
   showScreen('screen-welcome');
 }
@@ -1574,6 +1562,15 @@ async function detailToggleShare(type) {
 
   if (type === 'therapist') entry.shared              = !entry.shared;
   if (type === 'flag')      entry.flagged_for_session = !entry.flagged_for_session;
+  if (type === 'flag' && entry.flagged_for_session && !entry.shared) {
+    entry.shared = true;   // flagging shares the entry; the button says so
+    const shareEl = document.getElementById('detail-opt-therapist');
+    shareEl.classList.add('selected');
+    shareEl.style.opacity = '0.5';
+    shareEl.style.cursor  = 'default';
+    shareEl.onclick       = null;
+    document.getElementById('detail-check-therapist').textContent = '✓';
+  }
 
   const isActive = type === 'therapist' ? entry.shared : entry.flagged_for_session;
   const optEl   = document.getElementById(`detail-opt-${type}`);
@@ -1643,18 +1640,47 @@ function resetAuthForm() {
   btn.disabled    = false;
 }
 
+/* Therapists who invited this person. Nothing is visible to a therapist until
+   the person accepts here, and then only the entries they share. */
+async function loadConnections() {
+  const el = document.getElementById('connections');
+  const { data, error } = await db.rpc('journal_connections');
+  if (error) { console.error('Error loading connections:', error); el.innerHTML = ''; return; }
+  el.innerHTML = (data || []).map(c => {
+    const who = esc(c.name ? `${c.name} (${c.email})` : c.email);
+    return `
+      <div class="share-option" style="cursor:default; margin-bottom:10px;">
+        <div class="share-option-text">
+          <div class="share-option-title">${c.connected ? `Connected with ${who}` : `${who} invited you to connect`}</div>
+          <div class="share-option-sub">${c.connected
+            ? 'They can see only the entries you share.'
+            : "Only accept if this is your therapist. They'll see entries you share, including any you've already shared. Everything else stays private."}</div>
+          <button class="btn-text" style="margin-top:4px; text-align:left; color:var(--green);"
+            data-therapist="${esc(c.therapist_id)}" data-action="${c.connected ? 'journal_disconnect' : 'journal_accept'}">
+            ${c.connected ? 'Stop sharing with them' : 'Accept'}</button>
+        </div>
+      </div>`;
+  }).join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const { data: done, error: err } = await db.rpc(b.dataset.action, { p_therapist_id: b.dataset.therapist });
+    if (err || !done) {
+      console.error('Connection change failed:', err);
+      b.textContent = 'That didn\'t work. Try again.';
+      b.disabled = false;
+      return;
+    }
+    loadConnections();
+  }));
+}
+
 let journalStarted = false;
 function proceedToJournal(session) {
   if (journalStarted) return;
   journalStarted = true;
   CLIENT_ID = session.user.id;
 
-  // Link this auth UID to the therapist's invite record (first login only)
-  db.from('therapist_clients')
-    .update({ client_id: session.user.id, accepted_at: new Date().toISOString() })
-    .eq('client_email', session.user.email)
-    .is('client_id', null)
-    .then();
+  loadConnections();
 
   // Set returning-user welcome copy
   db.from('journal_entries')
@@ -1724,7 +1750,7 @@ init();
           <div class="share-option-icon">♡</div>
           <div class="share-option-text">
             <div class="share-option-title">Share with my therapist</div>
-            <div class="share-option-sub">They'll be able to read this entry.</div>
+            <div class="share-option-sub">They'll be able to read this entry and see its mood words.</div>
           </div>
           <div class="share-option-check" id="detail-check-therapist"></div>
         </div>
@@ -1732,7 +1758,7 @@ init();
           <div class="share-option-icon">★</div>
           <div class="share-option-text">
             <div class="share-option-title">I want to talk about this</div>
-            <div class="share-option-sub">Flagged for your next session.</div>
+            <div class="share-option-sub">Shares this entry and flags it for your next session.</div>
           </div>
           <div class="share-option-check" id="detail-check-flag"></div>
         </div>
