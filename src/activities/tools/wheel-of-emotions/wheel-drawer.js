@@ -1436,6 +1436,12 @@
     hideLanded();
   }
 
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   /* ── LOG ROW ── */
   function addLogRow(entry) {
     if (el.logEmpty) el.logEmpty.style.display = 'none';
@@ -1444,8 +1450,8 @@
     row.className = 'wd-log-row';
     row.innerHTML =
       '<div class="wd-log-dot" style="background:' + color + '"></div>' +
-      '<div class="wd-log-word" style="color:' + color + '">' + entry.word + '</div>' +
-      (entry.note ? '<div class="wd-log-note">' + entry.note + '</div>' : '');
+      '<div class="wd-log-word" style="color:' + color + '">' + esc(entry.word) + '</div>' +
+      (entry.note ? '<div class="wd-log-note">' + esc(entry.note) + '</div>' : '');
     el.log.appendChild(row);
   }
 
@@ -1482,9 +1488,9 @@
       row.style.marginBottom = '6px';
       row.innerHTML =
         '<div class="wd-summary-dot" style="background:' + color + '"></div>' +
-        '<div class="wd-summary-word" style="color:' + color + '">' + entry.word + '</div>' +
-        '<div class="wd-summary-meta">' + capitalize(entry.family) +
-          (entry.note ? ' · ' + entry.note : '') + '</div>';
+        '<div class="wd-summary-word" style="color:' + color + '">' + esc(entry.word) + '</div>' +
+        '<div class="wd-summary-meta">' + esc(capitalize(entry.family)) +
+          (entry.note ? ' · ' + esc(entry.note) : '') + '</div>';
       el.summaryRows.appendChild(row);
     });
 

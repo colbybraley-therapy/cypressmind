@@ -202,10 +202,11 @@
     var CLIENT_ID    = params.get('client');
     var SESSION_CODE = params.get('session');
     var ACT_TYPE     = params.get('activity');
-    var SESSION_ID   = params.get('sessionId');
+    // Story activities get the session's key after the #, never in the query
+    var STORY_KEY    = new URLSearchParams(window.location.hash.slice(1)).get('k');
 
     /* Map activity type → client-facing URL */
-    function activityUrl(type, code, sid) {
+    function activityUrl(type, code, key) {
       var base = window.location.origin;
       switch (type) {
         case 'zen-breathing':
@@ -219,10 +220,10 @@
                + '?session=' + encodeURIComponent(code) + '&supabase=1';
         case 'willowmere_boundaries':
           return base + '/src/activities/adventures/willowmere-boundaries.html'
-               + '?session=' + encodeURIComponent(sid || code);
+               + (key ? '#k=' + encodeURIComponent(key) : '');
         case 'finn_spark_spotting':
           return base + '/src/activities/adventures/finn-spark-spotting.html'
-               + '?session=' + encodeURIComponent(sid || code);
+               + (key ? '#k=' + encodeURIComponent(key) : '');
         default:
           return null;
       }
@@ -244,7 +245,7 @@
       show('screen-error');
     } else if (SESSION_CODE && ACT_TYPE) {
       /* Therapist opened the client page with session params — redirect immediately */
-      var url = activityUrl(ACT_TYPE, SESSION_CODE, SESSION_ID);
+      var url = activityUrl(ACT_TYPE, SESSION_CODE, STORY_KEY);
       if (url) {
         redirect(url);
       } else {
@@ -259,7 +260,7 @@
         })
         .on('broadcast', { event: 'session-ready' }, function(msg) {
           var p = msg.payload || {};
-          var url = activityUrl(p.activityType, p.code, p.sessionId);
+          var url = activityUrl(p.activityType, p.code, p.key);
           if (url) redirect(url);
         })
         .on('broadcast', { event: 'session-ended' }, function() {

@@ -350,6 +350,11 @@
   function startClock() { if (ticking) return; ticking = setInterval(function () { el.elapsed.textContent = fmt(elapsed()); el.handleTime.textContent = fmt(elapsed()); }, 1000); }
   function setConnected() { connected = true; el.conn.classList.add('csd-live'); el.connText.textContent = 'Client connected'; }
 
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   function feedLine(cls, ts, html) {
     if (el.empty) { el.empty.remove(); el.empty = null; }
     var d = document.createElement('div');
@@ -385,12 +390,12 @@
     switch (e.type) {
       case 'enter':    setCurrentRoom(room); feedLine('progress', ts, pill(room) + 'entered'); break;
       case 'progress':
-        if (d.completed) feedLine('progress', ts, pill(room) + 'completed <b>'+d.cycles+' of '+d.target+'</b>');
-        else if (d.summary) feedLine('progress', ts, pill(room) + d.summary);
+        if (d.completed) feedLine('progress', ts, pill(room) + 'completed <b>'+esc(d.cycles)+' of '+esc(d.target)+'</b>');
+        else if (d.summary) feedLine('progress', ts, pill(room) + esc(d.summary));
         break;
-      case 'choice':   feedLine('choice', ts, pill(room) + d.label + ' \u2192 <b>'+d.value+'</b>'); break;
-      case 'reflect':  feedLine('reflect', ts, pill(room) + 'felt <b>'+(d.label||d.feeling)+'</b>'); break;
-      case 'note':     feedLine('note', ts, (d.kind === 'let-go' ? 'let go of: ' : '') + '\u201C'+d.text+'\u201D'); break;
+      case 'choice':   feedLine('choice', ts, pill(room) + esc(d.label) + ' \u2192 <b>'+esc(d.value)+'</b>'); break;
+      case 'reflect':  feedLine('reflect', ts, pill(room) + 'felt <b>'+esc(d.label||d.feeling)+'</b>'); break;
+      case 'note':     feedLine('note', ts, (d.kind === 'let-go' ? 'let go of: ' : '') + '\u201C'+esc(d.text)+'\u201D'); break;
       case 'system':   if (d.ended) feedLine('system', ts, 'Client ended the session'); break;
     }
   }
@@ -411,19 +416,19 @@
     el.summaryMeta.textContent = sum.sessionCode + ' \u00b7 ' + fmt(sum.durationSec) + ' \u00b7 ' + sum.rooms.length + ' rooms';
     el.summaryRows.innerHTML = '';
     sum.rooms.forEach(function (r) {
-      var feel = r.feeling ? '<span class="csd-feel '+(FEEL_CLASS[r.feeling]||'')+'">'+r.feeling+'</span>' : '';
+      var feel = r.feeling ? '<span class="csd-feel '+(FEEL_CLASS[r.feeling]||'')+'">'+esc(r.feeling)+'</span>' : '';
       var extras = [];
       if (r.extra) {
-        if (r.extra.calm_color) extras.push('calm: '+r.extra.calm_color);
-        if (r.extra.release_color) extras.push('release: '+r.extra.release_color);
-        if (r.extra.category) extras.push('grounding: '+r.extra.category);
+        if (r.extra.calm_color) extras.push('calm: '+esc(r.extra.calm_color));
+        if (r.extra.release_color) extras.push('release: '+esc(r.extra.release_color));
+        if (r.extra.category) extras.push('grounding: '+esc(r.extra.category));
         if (r.extra.regions && r.extra.regions.length) extras.push(r.extra.regions.length+' regions');
       }
-      var note = r.note ? '<div class="csd-snote">\u201C'+r.note+'\u201D</div>'
-        : (r.extra && r.extra.letGo ? '<div class="csd-snote">let go of: \u201C'+r.extra.letGo+'\u201D</div>' : '');
+      var note = r.note ? '<div class="csd-snote">\u201C'+esc(r.note)+'\u201D</div>'
+        : (r.extra && r.extra.letGo ? '<div class="csd-snote">let go of: \u201C'+esc(r.extra.letGo)+'\u201D</div>' : '');
       el.summaryRows.insertAdjacentHTML('beforeend',
-        '<div class="csd-srow"><div class="csd-stop"><b>'+r.room+'</b>'+feel+'</div>'+
-        '<div class="csd-smeta2">'+r.practice+' \u00b7 '+r.cycles+' \u00b7 '+fmt(r.seconds)+(extras.length?' \u00b7 '+extras.join(' \u00b7 '):'')+(r.completed?'':' \u00b7 left early')+'</div>'+note+'</div>');
+        '<div class="csd-srow"><div class="csd-stop"><b>'+esc(r.room)+'</b>'+feel+'</div>'+
+        '<div class="csd-smeta2">'+esc(r.practice)+' \u00b7 '+esc(r.cycles)+' \u00b7 '+fmt(r.seconds)+(extras.length?' \u00b7 '+extras.join(' \u00b7 '):'')+(r.completed?'':' \u00b7 left early')+'</div>'+note+'</div>');
     });
     el.summary.classList.add('csd-show');
   }

@@ -271,7 +271,8 @@ body{background:#1c130b;font-family:'DM Sans',system-ui,sans-serif;-webkit-font-
 const SUPABASE_URL = 'https://vfpxovpwwabisfjjqkpm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_-cIPFr0xt1CfC8fwh0e_ew_Q6LIbcX5';
 const PARAMS       = new URLSearchParams(window.location.search);
-const SESSION_ID   = PARAMS.get('session');
+// The session's key arrives after the # so it is never sent to a web server.
+const STORY_KEY    = new URLSearchParams(window.location.hash.slice(1)).get('k');
 const HEAT_OVERRIDE = PARAMS.get('heat'); // manual override for testing/demo: ?heat=cool|warm|hot
 
 let db = null;
@@ -305,35 +306,11 @@ const HEAT_FROM_LABEL = { 'Speak up': 'cool', 'Set a rule': 'cool', 'Let it go':
 const HEAT_FROM_INDEX = ['cool', 'cool', 'warm'];
 
 async function fetchHeat() {
-  if (!db || !SESSION_ID) return 'warm';
+  if (!db || !STORY_KEY) return 'warm';
   try {
-    const { data: sess } = await db.from('sessions').select('client_id').eq('id', SESSION_ID).single();
-    if (!sess?.client_id) return 'warm';
-
-    const { data: allSessions } = await db
-      .from('sessions')
-      .select('id')
-      .eq('client_id', sess.client_id)
-      .eq('activity_type', 'willowmere_boundaries');
-    if (!allSessions?.length) return 'warm';
-
-    let { data: enc } = await db
-      .from('quest_encounters')
-      .select('choice_index, choice_label')
-      .in('session_id', allSessions.map(s => s.id))
-      .eq('npc_id', 'finn')
-      .order('created_at', { ascending: false })
-      .limit(1);
-    if (!enc) {
-      // retry unordered in case created_at is unavailable; last row ≈ most recent insert
-      const res = await db
-        .from('quest_encounters')
-        .select('choice_index, choice_label')
-        .in('session_id', allSessions.map(s => s.id))
-        .eq('npc_id', 'finn');
-      enc = res.data ? res.data.slice(-1) : null;
-    }
-    const e = enc?.[0];
+    const { data: state } = await db.rpc('story_state', { p_key: STORY_KEY });
+    // encounters come back oldest first
+    const e = (state?.encounters || []).filter(x => x.npc_id === 'finn').pop();
     if (!e) return 'warm';
     return HEAT_FROM_LABEL[e.choice_label] || HEAT_FROM_INDEX[e.choice_index] || 'warm';
   } catch (err) {

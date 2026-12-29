@@ -195,6 +195,8 @@ const SESSION_ID    = new URLSearchParams(window.location.search).get('session')
 const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
 // NPC choice colours matching client
 const CHOICE_COLORS = ['#1D9E75','#7F77DD','#C4520A'];
 const CHOICE_BG     = ['#E1F5EE','#EEEDFE','#FAECE7'];
@@ -205,7 +207,7 @@ let encounterCount = 0;
 // ─────────────────────────────────────────
 // INIT
 // ─────────────────────────────────────────
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
   if (!SESSION_ID) {
     document.getElementById('session-info').textContent = 'No session ID in URL';
     return;
@@ -216,7 +218,14 @@ window.addEventListener('load', () => {
   loadExisting();
 
   // Subscribe to live broadcast
-  channel = db.channel(`quest-${SESSION_ID}`);
+  // The live channel is named after the session's key, which only the
+  // therapist who owns the session can look up.
+  const { data: sess } = await db.from('sessions').select('client_key').eq('id', SESSION_ID).maybeSingle();
+  if (!sess?.client_key) {
+    document.getElementById('session-info').textContent = 'Session not found. Sign in as the therapist who started it.';
+    return;
+  }
+  channel = db.channel(`quest-${sess.client_key}`);
   channel
     .on('broadcast', { event: 'encounter' }, ({ payload }) => handleEncounter(payload))
     .on('broadcast', { event: 'session_complete' }, () => handleComplete())
@@ -270,6 +279,7 @@ async function loadExisting() {
 // ENCOUNTER HANDLER
 // ─────────────────────────────────────────
 function handleEncounter(p, historical = false) {
+  if (!encodePortrait(p?.npc_id)) return;   // not one of the 8 villagers
   encounterCount++;
   document.getElementById('progress-summary').textContent =
     `${encounterCount} / 8 complete`;
@@ -278,7 +288,7 @@ function handleEncounter(p, historical = false) {
   const miniDot = document.getElementById('mini-' + p.npc_id);
   if (miniDot) miniDot.classList.add('done');
 
-  const ci    = p.choice_index ?? 0;
+  const ci    = [0, 1, 2].includes(p.choice_index) ? p.choice_index : 0;
   const color = CHOICE_COLORS[ci];
   const bg    = CHOICE_BG[ci];
   const time  = p.timestamp
@@ -292,13 +302,13 @@ function handleEncounter(p, historical = false) {
     <div class="enc-top">
       <img class="enc-avatar"
            src="../../assets/portraits/${encodePortrait(p.npc_id)}"
-           alt="${p.npc_name}"
+           alt="${esc(p.npc_name)}"
            onerror="this.style.display='none'">
       <div class="enc-meta">
-        <div class="enc-npc">${p.npc_name}</div>
-        <div class="enc-loc">${p.location}</div>
+        <div class="enc-npc">${esc(p.npc_name)}</div>
+        <div class="enc-loc">${esc(p.location)}</div>
       </div>
-      <span class="enc-badge">${p.boundary}</span>
+      <span class="enc-badge">${esc(p.boundary)}</span>
       <span class="enc-paused-badge" id="paused-${p.npc_id}">PAUSED</span>
       <span class="enc-nudge-badge" id="nudge-${p.npc_id}">⏳ 3 MIN</span>
       <span class="enc-time">${time}</span>
@@ -307,11 +317,11 @@ function handleEncounter(p, historical = false) {
       <div class="enc-choice">
         <div class="choice-dot" style="background:${color}"></div>
         <div>
-          <div class="choice-label" style="color:${color}">${p.choice_label}</div>
-          <div class="choice-text">${p.choice_text}</div>
+          <div class="choice-label" style="color:${color}">${esc(p.choice_label)}</div>
+          <div class="choice-text">${esc(p.choice_text)}</div>
         </div>
       </div>
-      <div class="enc-reaction">${p.reaction}</div>
+      <div class="enc-reaction">${esc(p.reaction)}</div>
     </div>
     <div class="enc-continue-row">
       <button class="enc-continue-btn" id="continue-${p.npc_id}" onclick="releaseNPC('${p.npc_id}')">Continue session →</button>
@@ -337,7 +347,7 @@ function handleEncounter(p, historical = false) {
 // PROMPTS
 // ─────────────────────────────────────────
 function updatePrompts(p, ci, color, bg) {
-  const prompts = p.prompts || NPC_PROMPTS[p.npc_id]?.[ci] || [];
+  const prompts = Array.isArray(p.prompts) ? p.prompts : NPC_PROMPTS[p.npc_id]?.[ci] || [];
   if (!prompts.length) return;
 
   const area = document.getElementById('prompt-area');
@@ -347,13 +357,13 @@ function updatePrompts(p, ci, color, bg) {
   const card = document.createElement('div');
   card.className = 'prompt-card';
   card.innerHTML = `
-    <div class="prompt-npc-name">${p.npc_name} · ${p.location}</div>
-    <span class="prompt-choice-tag" style="background:${bg};color:${color}">${p.choice_label}</span>
+    <div class="prompt-npc-name">${esc(p.npc_name)} · ${esc(p.location)}</div>
+    <span class="prompt-choice-tag" style="background:${bg};color:${color}">${esc(p.choice_label)}</span>
     <div class="prompt-list">
       ${prompts.map((q, i) => `
         <div class="prompt-item">
           <span class="prompt-num">${i+1}.</span>
-          <span class="prompt-q">${q}</span>
+          <span class="prompt-q">${esc(q)}</span>
         </div>`).join('')}
     </div>
     <p class="prompt-note">These are conversation starters — use what feels right for this moment.</p>
@@ -374,7 +384,7 @@ function encodePortrait(npcId) {
     pip: 'Pip.png', voss: 'Elder Voss.png', wren: 'Wren.png',
     finn: 'Finn.png', lira: 'Lira.png'
   };
-  return map[npcId] || '';
+  return Object.hasOwn(map, npcId) ? map[npcId] : '';
 }
 
 async function releaseNPC(npcId){
@@ -411,6 +421,8 @@ async function endSession() {
     event: 'end_session',
     payload: { timestamp: new Date().toISOString() }
   });
+  // Turns off the client's link
+  await db.from('sessions').update({ status: 'completed' }).eq('id', SESSION_ID);
   document.getElementById('summary-banner').classList.add('show');
 }
 

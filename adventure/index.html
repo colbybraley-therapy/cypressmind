@@ -1243,7 +1243,7 @@ const CHAR_CONGRATS = {
 function closeCongrats() {
   document.getElementById('congrats').style.display = 'none';
   sessionEnded = false;
-  if (sessionChannel) { db.removeChannel(sessionChannel); sessionChannel = null; }
+  stopWatchingSession();
   currentSession = null;
   document.getElementById('join-screen').classList.add('active');
   setCharBg(false);
@@ -1253,7 +1253,7 @@ function showCongrats() {
   if (sessionEnded) return;
   sessionEnded = true;
   stopBreath();
-  if (sessionChannel) { db.removeChannel(sessionChannel); sessionChannel = null; }
+  stopWatchingSession();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('congrats').style.display = 'flex';
   setCharBg(true);
@@ -1295,23 +1295,25 @@ const SUPABASE_KEY = 'sb_publishable_-cIPFr0xt1CfC8fwh0e_ew_Q6LIbcX5';
 const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
 /* ── SESSION STATE ── */
 let currentSession = null;
-let currentClientId = null;
-let sessionChannel = null;
+let sessionWatch = null;
+
+/* ── STORY ACCESS ──
+   This page has no account and no direct table access. It holds the session's
+   key and goes through the story_* functions (db/add-story-access.sql). */
+async function story(fn, args) {
+  const { data, error } = await db.rpc('story_' + fn, args);
+  if (error) throw error;
+  return data;
+}
 
 /* ── RESTORE SAVED CHARACTER ── */
-async function restoreSavedCharacter(clientId) {
-  const { data } = await db
-    .from('session_responses')
-    .select('response_data')
-    .eq('client_id', clientId)
-    .eq('step_index', -1)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  let charData = data?.response_data;
+function restoreSavedCharacter(charData) {
   if (typeof charData === 'string') { try { charData = JSON.parse(charData); } catch(e) {} }
 
   if (charData?.character === 'custom' && charData?.name) {
@@ -1349,44 +1351,30 @@ async function joinSession() {
     return;
   }
 
-  const { data: session, error } = await db
-    .from('sessions')
-    .select('*')
-    .eq('code', code)
-    .eq('status', 'waiting')
-    .single();
-
-  if (error || !session) {
-    err.textContent = 'Code not found or session already started. Check with your therapist.';
+  let state;
+  try {
+    const joined = await story('join', { p_code: code });
+    if (!joined?.key) {
+      err.textContent = 'Code not found, expired, or already used. Check with your therapist.';
+      return;
+    }
+    state = await story('state', { p_key: joined.key });
+    currentSession = { key: joined.key, activity_type: state.activity_type };
+  } catch (e) {
+    console.error('[Adventure] join failed:', e);
+    err.textContent = 'Could not join right now. Please try again.';
     return;
   }
-
-  currentSession = session;
-  currentClientId = session.client_id;
 
   // Reset all character state so previous client's data doesn't bleed through
   heroName = ''; heroCharacter = null;
   wizardArchetype = null; wizardName = '';
   wizardItems = []; wizardAppearance = []; wizardPowers = []; wizardTraits = [];
 
-  // Mark session as active
-  await db.from('sessions').update({ status: 'active' }).eq('id', session.id);
-
-  // Subscribe to session updates from therapist
-  sessionChannel = db
-    .channel('client-session-' + session.id)
-    .on('postgres_changes', {
-      event: 'UPDATE',
-      schema: 'public',
-      table: 'sessions',
-      filter: `id=eq.${session.id}`
-    }, payload => {
-      if (payload.new.status === 'completed') showCongrats();
-    })
-    .subscribe();
+  watchForSessionEnd();
 
   // Restore previously chosen character for this client
-  await restoreSavedCharacter(session.client_id);
+  restoreSavedCharacter(state.character);
 
   // Launch the correct activity
   document.getElementById('join-screen').classList.remove('active');
@@ -1396,6 +1384,20 @@ async function joinSession() {
   } else {
     go('home');
   }
+}
+
+/* Ask every few seconds whether the therapist has ended the session. */
+function watchForSessionEnd() {
+  stopWatchingSession();
+  const key = currentSession.key;
+  sessionWatch = setInterval(async () => {
+    try {
+      if (await story('is_open', { p_key: key }) === false && currentSession?.key === key) showCongrats();
+    } catch (e) { /* offline for a moment: try again next time */ }
+  }, 4000);
+}
+function stopWatchingSession() {
+  if (sessionWatch) { clearInterval(sessionWatch); sessionWatch = null; }
 }
 
 function skipJoin() {
@@ -1411,15 +1413,9 @@ function skipJoin() {
 /* ── SAVE RESPONSE ── */
 async function saveResponse(stepIndex, data) {
   if (!currentSession) return;
-  await db.from('session_responses').insert({
-    session_id: currentSession.id,
-    client_id: currentClientId,
-    activity_type: currentSession.activity_type,
-    step_index: stepIndex,
-    response_data: data
-  });
-  // Update step on session so therapist prompts advance
-  await db.from('sessions').update({ client_step: stepIndex }).eq('id', currentSession.id);
+  try {
+    await story('save_response', { p_key: currentSession.key, p_step: stepIndex, p_data: data });
+  } catch (e) { console.error('[Adventure] save failed:', e); }
 }
 
 /* ── XP ── */
@@ -1435,16 +1431,7 @@ function addXP(n, label) {
   document.getElementById('xp-fill').style.width = xp + '%';
   showToast(leveled ? '🎉 Level Up! You are now a ' + levelNames[level-1] + '!' : '⭐ +' + n + ' XP — ' + label);
   // Persist XP so therapist can see it
-  if (currentSession) {
-    db.from('session_responses').insert({
-      session_id:    currentSession.id,
-      client_id:     currentClientId,
-      activity_type: 'xp_update',
-      step_index:    -2,
-      response_data: { type: 'xp_update', xp, level }
-    });
-    db.from('clients').update({ xp }).eq('id', currentClientId);
-  }
+  if (currentSession) saveResponse(-2, { type: 'xp_update', xp, level });
 }
 
 function showToast(msg) {
@@ -1485,17 +1472,12 @@ async function renderAssignedActivities() {
 
   grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:1rem;color:var(--text-muted);font-size:13px;">Loading...</div>`;
 
-  const { data: activities, error: actError } = await db
-    .from('activities')
-    .select('*')
-    .eq('client_id', currentSession.client_id)
-    .neq('done', true)
-    .order('created_at', { ascending: true });
-
-
-  if (actError) {
-    console.error('[MindPlay] Activities query error:', actError);
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:2rem 1rem;color:var(--text-muted);font-size:14px;">Could not load activities. (${actError.message})</div>`;
+  let activities;
+  try {
+    ({ activities } = await story('state', { p_key: currentSession.key }));
+  } catch (e) {
+    console.error('[MindPlay] Activities error:', e);
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:2rem 1rem;color:var(--text-muted);font-size:14px;">Could not load activities. Please try again.</div>`;
     return;
   }
 
@@ -1510,12 +1492,12 @@ grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:2rem 1r
     const clickHandler = a.activity_type === 'character_builder'
       ? `document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('character-builder').classList.add('active');openWizard()`
       : a.activity_type === 'willowmere_boundaries'
-        ? `window.location.href='/src/activities/adventures/willowmere-boundaries.html?session=${currentSession?.id}'`
-        : `go('${a.activity_type}')`;
+        ? `window.location.href='/src/activities/adventures/willowmere-boundaries.html#k=${currentSession.key}'`
+        : ACTIVITY_STYLES[a.activity_type] ? `go('${a.activity_type}')` : '';
     return `
       <div class="act-card ${s.color}" onclick="${clickHandler}">
-        <span class="act-icon">${icon}</span>
-        <div class="act-title">${a.name}</div>
+        <span class="act-icon">${esc(icon)}</span>
+        <div class="act-title">${esc(a.name)}</div>
         <div class="act-desc">${s.desc}</div>
         ${s.xp ? `<span class="xp-badge ${s.color}">${s.xp}</span>` : ''}
       </div>`;
@@ -2056,29 +2038,12 @@ function finishWizard() {
       powers:      wizardPowers,
       traits:      wizardTraits,
     });
-    db.from('clients').update({ last_character: wizardArchetype }).eq('id', currentClientId);
   }
 
   setCharBg(true);
   document.getElementById('character-builder').classList.remove('active');
   go('home');
 }
-
-/* ── Notify therapist when client closes the window ── */
-window.addEventListener('pagehide', () => {
-  if (!currentSession) return;
-  fetch(`${SUPABASE_URL}/rest/v1/sessions?id=eq.${currentSession.id}`, {
-    method: 'PATCH',
-    headers: {
-      'apikey':        SUPABASE_KEY,
-      'Authorization': `Bearer ${SUPABASE_KEY}`,
-      'Content-Type':  'application/json',
-      'Prefer':        'return=minimal',
-    },
-    body: JSON.stringify({ status: 'client_disconnected' }),
-    keepalive: true,
-  });
-});
 </script>
 </body>
 </html>
