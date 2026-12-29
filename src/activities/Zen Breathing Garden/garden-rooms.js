@@ -42,7 +42,7 @@
           if (m.y < box[1]) { m.y = box[3]; m.x = rnd(box[0], box[2]); }
           if (m.x > box[2]) m.x = box[0]; if (m.x < box[0]) m.x = box[2];
           var a = (0.45 + 0.55 * Math.sin(R.t * m.v * 1.6 + m.p)) * strength;
-          if (a > 0) glow(g, m.x + R.par.x * m.z * 1.6, m.y + R.par.y * m.z * 1.6, size * m.z, rgb, a);
+          if (a > 0) glow(g, m.x, m.y, size * m.z, rgb, a);
         });
       });
     };
@@ -95,8 +95,8 @@
       lit(g, function () {
         for (var i = 0; i < n; i++) {
           var u = (R.t * 0.13 * (1 + (i % 3) * 0.17) + i / n) % 1;
-          var sx = x + Math.sin(u * 5 + i * 1.7 + R.t * 0.5) * 17 * u * k + R.par.x * 0.6, r = (7 + u * 30) * k;
-          glow(g, sx, y - u * h + R.par.y * 0.6, r, rgb, Math.sin(Math.PI * Math.pow(u, 0.6)) * 0.13 * amount);
+          var sx = x + Math.sin(u * 5 + i * 1.7 + R.t * 0.5) * 17 * u * k, r = (7 + u * 30) * k;
+          glow(g, sx, y - u * h, r, rgb, Math.sin(Math.PI * Math.pow(u, 0.6)) * 0.13 * amount);
         }
       });
     };
@@ -105,13 +105,13 @@
   function light(R, seed) { return 0.86 + 0.09 * Math.sin(R.t * 2.3 + seed) + 0.05 * Math.sin(R.t * 7.1 + seed * 3.1); }
 
   /* ═══════════════════ THE MAIN ROOM ═══════════════════
-     Every doorway is a window onto something moving. A small lantern drifts
-     from door to door and lights each name in turn. */
+     The painting itself never moves. Lamplight, petals and incense do, and a
+     small lantern drifts from door to door and lights each name in turn. */
   var DOORS = { koi: [140, 370], flower: [455, 395], sand: [688, 400], bamboo: [890, 420], lantern: [1066, 330], sky: [1256, 250], tea: [1262, 500] };
   var ORDER = ['koi', 'flower', 'sand', 'bamboo', 'lantern', 'sky', 'tea'];
   var hubDust = motes(26, [60, 90, 1340, 700], '255,205,130', 4), hubPetals = flurry(7, petal, [70, 250, 210, 480]), hubLeaves = flurry(4, petal, [1190, 200, 1335, 400]);
   var incense = steam(1064, 432, 120, 9, '255,220,180', 0.35);
-  var guide = { x: 688, y: 200, i: 2, stay: 5, lit: 0, drag: 0 };
+  var guide = { x: 688, y: 200, i: 2, stay: 5, lit: 0, goal: null };
   rooms.hub = {
     fixedView: true,
     art: { art: 'hub.jpg', mask: 'hub-mask.png' },
@@ -119,45 +119,37 @@
       'uniform sampler2D mask; uniform float fl; uniform vec3 door;',
       'float lamp(vec2 p, vec2 c, float r){ float d = length(p - c) / r; return exp(-d * d * 2.2); }',
       'void main(){ vec2 px = here();',
-      // the side walls stand nearer than the back wall
-      '  float near = smoothstep(260., 0., px.x) + smoothstep(1040., 1376., px.x) + smoothstep(560., 768., px.y) + smoothstep(140., 0., px.y);',
-      '  vec2 q = px - par * (.15 + min(near, 1.2) * .7); vec3 m = texture2D(mask, q / SZ).rgb;',
-      '  vec2 off = vec2(0.); float br = noise(vec2(q.x * .01 - t * .35, t * .12));',
-      // what lies outside is further off, so it slides the other way
-      '  off += (m.r + m.g) * -par * .8;',
-      '  off.x += m.r * (sin(q.x * .035 + t * .9 + q.y * .012) * .7 + (br - .5) * 2.6) * smoothstep(560., 300., q.y);',
-      '  float w = sin(q.x * .5 + q.y * .9 + t * 1.9) + sin(q.x * .23 - q.y * .6 - t * 1.3); off += m.g * vec2(w * 1.1, w * .5);',
-      // the curtain hangs from its rail and swings most at the hem
-      '  float hang = clamp((q.y - 280.) / 140., 0., 1.), side = q.x < 688. ? 0. : 1.7;',
-      '  float sw = sin(t * .8 + side) * .6 + sin(t * 1.37 + side * 2.) * .4;',
-      '  off.x += m.b * hang * hang * (sw * 5. + 2.); off.y += m.b * hang * hang * abs(sw) * 1.4;',
-      '  vec3 c = paint(q + off);',
-      '  c *= 1. + m.b * hang * .16 * sin(q.x * .16 + sw * 2.4 + t * .7);',
-      '  c += m.g * pow(max(0., noise(q * vec2(.13, .3) + vec2(t * .5, -t * .3)) - .55), 2.) * vec3(2.6, 1.9, 1.1);',
+      '  vec2 q = px; vec3 m = texture2D(mask, q / SZ).rgb; vec3 c = paint(q);',
+      // glints on the pond outside
+      '  c += m.g * pow(max(0., noise(q * vec2(.13, .3) + vec2(t * .3, -t * .2)) - .55), 2.) * vec3(2., 1.5, .9);',
       // lamplight, alive on the walls and the floor
       '  float l = lamp(q, vec2(688., 150.), 230.) * .5 + lamp(q, vec2(690., 660.), 250.) * .55 + lamp(q, vec2(1062., 355.), 120.) * .8 + lamp(q, vec2(1205., 495.), 90.) + lamp(q, vec2(108., 463.), 50.);',
       '  c *= 1. + l * fl; float d = length((px - door.xy) * vec2(1., .8)); c = glow(c, vec3(1., .74, .4) * exp(-d * d / 9000.) * .3 * door.z * (.4 + c.g));',
       '  gl_FragColor = vec4(c, 1.); }'].join('\n'),
-    uniforms: function (R) { var d = DOORS[ORDER[guide.i]]; return { fl: (light(R, 0) - 0.86) * 1.3 + 0.03, door: [d[0], d[1], guide.lit] }; },
+    uniforms: function (R) { var d = DOORS[ORDER[guide.i]]; return { fl: (light(R, 0) - 0.86) * 0.5 + 0.03, door: [d[0], d[1], guide.lit] }; },
     enter: function (R) { guide.lit = 0; guide.stay = 3.2; if (R.first !== false) { R.first = false; guide.i = 2; guide.x = 688; guide.y = 205; } },
     step: function (R) {
       var over = Math.max(0, (1376 - R.view.w) / 2), d = DOORS[ORDER[guide.i]], dt = R.real, go = R.calm ? 3 : 0.9;
-      guide.stay -= dt; guide.drag = Math.max(0, guide.drag - dt);
-      if (guide.stay < 0 && !guide.hold) { guide.i = (guide.i + 1) % ORDER.length; guide.stay = 5.6; }
+      guide.stay -= dt;
+      function seen(i) { var x = DOORS[ORDER[i]][0]; return x > R.view.x + 34 && x < R.view.x + R.view.w - 34; }
+      // the lantern visits the doors on screen; the room only turns when asked to
+      if (guide.goal === null && !guide.hold && (guide.stay < 0 || !seen(guide.i))) {
+        for (var n = 1; n < ORDER.length && !seen((guide.i + n) % ORDER.length); n++);
+        guide.i = (guide.i + n) % ORDER.length; guide.stay = 5.6; d = DOORS[ORDER[guide.i]];
+      }
       guide.x += (d[0] - guide.x) * Math.min(1, dt * go); guide.y += (d[1] - 40 - guide.y) * Math.min(1, dt * go);
       guide.lit += ((Math.abs(d[0] - guide.x) < 46 ? 1 : 0) - guide.lit) * Math.min(1, dt * 3);
-      // when the room is wider than the screen, turn to follow the light
-      if (!guide.drag) R.pan += (clamp(guide.x - 688, -over, over) - R.pan) * Math.min(1, dt * 0.8);
+      if (guide.goal !== null) { guide.goal = clamp(guide.goal, -over, over); R.pan += (guide.goal - R.pan) * Math.min(1, dt * 3.2); if (Math.abs(guide.goal - R.pan) < 1) { R.pan = guide.goal; guide.goal = null; } }
       R.pan = clamp(R.pan, -over, over);
       if (R.onHub) R.onHub(R, ORDER[guide.i], guide.lit, over);
     },
-    drag: function (R, x, y, prev) { if (R.view.w < 1370) { R.pan -= x - prev.x; guide.drag = 9; prev.x = x; look(R); } },
+    drag: function (R, x, y, prev) { if (R.view.w < 1370) { guide.goal = null; R.pan -= x - prev.x; prev.x = x; look(R); } },
     draw: function (R, g) {
       if (R.live) {
         g.save(); g.beginPath(); g.moveTo(64, 234); g.lineTo(212, 272); g.lineTo(212, 480); g.lineTo(64, 480); g.closePath(); g.clip(); hubPetals(R, g, 0.5); g.restore();
         g.save(); g.beginPath(); g.moveTo(1186, 212); g.lineTo(1338, 160); g.lineTo(1338, 410); g.lineTo(1186, 410); g.closePath(); g.clip(); hubLeaves(R, g, -0.6); g.restore();
         incense(R, g, 1); hubDust(R, g, 0.5, 0);
-        lit(g, function () { glow(g, 688 + R.par.x * 0.2, 152, 120, '255,190,100', 0.2 * light(R, 0)); });
+        lit(g, function () { glow(g, 688, 152, 120, '255,190,100', 0.2 * light(R, 0)); });
       }
       var y = guide.y + Math.sin(R.now / 900) * (R.calm ? 0 : 7), x = guide.x, k = 0.36, a = R.calm ? 0 : Math.sin(R.now / 1300) * 0.06;
       lit(g, function () { glow(g, x, y, 105, '255,196,110', 0.5 * light(R, 2)); glow(g, x, y, 46, '255,232,180', 0.5); });
@@ -166,7 +158,8 @@
   };
   function look(R) { R.view.x = (1376 - R.view.w) / 2 + R.pan; }
   rooms.hub.hold = function (id) { guide.hold = !!id; if (id) guide.i = ORDER.indexOf(id); else guide.stay = 2; };
-  rooms.hub.turn = function (id) { guide.i = ORDER.indexOf(id); guide.stay = 6; guide.drag = 0; };
+  rooms.hub.turn = function (way) { guide.goal = (guide.goal === null ? L.R.pan : guide.goal) + way * L.R.view.w * 0.62; };
+  rooms.hub.show = function (id) { rooms.hub.hold(id); guide.goal = DOORS[id][0] - 688; };
   rooms.hub.doors = DOORS;
 
   /* ═══════════════════ KOI COURTYARD ═══════════════════
@@ -255,7 +248,7 @@
       'vec2 rip(vec2 p, vec4 d){ if (d.w <= 0.) return vec2(0.); vec2 v = p - d.xy; float r = length(v) + .01, f = d.z * 92.; float e = exp(-pow((r - f) / (16. + d.z * 9.), 2.)); return v / r * cos((r - f) * .21) * e * d.w * exp(-d.z * .75); }',
       // light bent into a net by the surface
       'float net(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 o = hash2(i + g); o = .5 + .42 * sin(t * .55 + 6.283 * o); vec2 r = g + o - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b) - sqrt(a); }',
-      'void main(){ vec2 px = here() - par * .35;',
+      'void main(){ vec2 px = here();',
       '  vec2 grad = rip(px, d0) + rip(px, d1) + rip(px, d2) + rip(px, d3) + rip(px, d4) + rip(px, d5);',
       '  grad += .2 * vec2(cos(px.x * .021 + px.y * .013 + t * .8) + cos(px.x * -.034 + px.y * .021 + t * 1.1), cos(px.y * .027 - px.x * .012 - t * .7) + cos(px.y * .041 + px.x * .02 + t * .9));',
       '  vec2 v = (px - ring.xy) * vec2(1., 1.18); float r = length(v) + .01, k = (r - ring.z) / 20.; float band = exp(-k * k) * ring.w; grad += v / r * -k * band * 1.1;',
@@ -400,11 +393,8 @@
       '  float l = smoothstep(420., 40., px.x), r = smoothstep(980., 1330., px.x), low = smoothstep(330., 768., px.y), top = smoothstep(300., 0., px.y);',
       '  float hang = top * max(smoothstep(700., 480., px.x), smoothstep(840., 960., px.x)); float bush = max(max(l, r) * smoothstep(120., 300., px.y), low * smoothstep(120., 300., abs(px.x - 690.)));',
       '  float near = max(bush, hang); vec2 q = px - par * (.12 + near * 1.15);',
-      // whole clusters nod together on their stems. Nothing ripples
-      '  float cl = noise(q * .0068) * 6.283, fr = noise(vec2(q.x * .0035 - t * .22, 2.)); float push = .55 + fr * .9 + gust;',
-      '  q.x += bush * (sin(t * 1.05 + cl) * 2.3 + sin(t * .61 + cl * 1.7) * 1.7) * push * smoothstep(800., 520., q.y + 60. * l);',
-      '  q.y += bush * sin(t * .83 + cl * 1.3) * 1.1 * push;',
-      '  q.x += hang * (.35 + q.y / 170.) * (sin(t * .9 + q.x * .012) * 3.1 + sin(t * .53 + q.x * .006) * 2.2) * push;',
+      // the painting holds still; only light passes over the petals
+      '  float fr = noise(vec2(q.x * .0035 - t * .22, 2.));',
       // rings in the basin
       '  vec2 b = (q - vec2(690., 470.)) / vec2(190., 24.); float pool = smoothstep(1., .75, length(b)) * step(452., q.y);',
       '  float rg = 0.; for (int i = 0; i < 4; i++) { float fi = float(i); vec2 o = vec2(i == 0 ? 595. : i == 1 ? 647. : i == 2 ? 743. : 790., i == 0 || i == 3 ? 469. : 477.); float d = length((q - o) * vec2(1., 4.6)); rg += sin(d * .42 - t * 6. + fi) * exp(-d * .035); }',
@@ -552,8 +542,6 @@
     frag: [
       'void main(){ vec2 px = here(); vec2 c0 = px - vec2(700., 360.); float near = smoothstep(80., 640., length(c0 * vec2(1., .9)));',
       '  vec2 q = px - par * (.1 + near * 1.25);',
-      // stalks are stiff: each part of the grove leans as one, from the ground up
-      '  float up = smoothstep(700., 0., q.y); float lean = sin(t * .5 + noise(vec2(q.x * .0045, 1.)) * 6.283) * 2.6 + (noise(vec2(q.x * .003 - t * .16, 5.)) - .5) * 5.; q.x += up * up * lean * (.6 + near);',
       '  vec3 c = paint(q);',
       // sunlight falling between the stalks from the upper right
       '  vec2 s = px - vec2(1190., -260.); float an = atan(s.x, s.y) + par.x * .002; float ray = smoothstep(.34, .85, noise(vec2(an * 17., t * .07))) * .75 + smoothstep(.4, .9, noise(vec2(an * 39. + 7., -t * .05))) * .4;',
@@ -670,68 +658,51 @@
   };
 
   /* ═══════════════════ SKY PLATFORM ═══════════════════
-     A seated figure made of light shows which muscles to tighten. The part
-     being held glows and draws tight; letting go sends the light outward. */
-  var PTS = [], birds = [], wave = 9, mode = 0, squeeze = 0;
-  (function () {
-    function cap(a, b, r0, r1, n, reg) {
-      for (var i = 0; i < n; i++) { var u = Math.random(), th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1)), r = mix(r0, r1, u); PTS.push({ x: mix(a[0], b[0], u) + Math.sin(ph) * Math.cos(th) * r, y: mix(a[1], b[1], u) + Math.cos(ph) * r, z: mix(a[2], b[2], u) + Math.sin(ph) * Math.sin(th) * r * 0.85, cx: mix(a[0], b[0], u), cy: mix(a[1], b[1], u), cz: mix(a[2], b[2], u), g: reg, s: rnd(0.5, 1.25), p: rnd(0, TAU), nx: Math.sin(ph) * Math.cos(th), ny: Math.cos(ph) }); }
+     Sage Maren stands on the deck and tenses along with you. Warm light shows
+     which muscles to tighten, and letting go sends the warmth outward.
+     To use another character, change SITTER: the picture, its size, how tall
+     it stands, and where each part of the body is within the picture. */
+  var birds = [], wave = 9, mode = 0, squeeze = 0;
+  var SITTER = {
+    art: picture('sage-maren.webp'), w: 308, h: 614, foot: 556, tall: 440,
+    parts: [                                                          // x, y, radius
+      [[84, 538, 34], [186, 524, 40], [100, 470, 46], [180, 468, 46], [140, 430, 44]],   // feet and legs
+      [[140, 300, 46], [150, 250, 40], [80, 296, 30], [226, 326, 30]],                   // stomach and hands
+      [[86, 160, 38], [182, 170, 36], [66, 222, 34], [204, 226, 32], [212, 280, 26]],    // shoulders and arms
+      [[144, 96, 40]],                                                                  // face
+    ],
+  };
+  var sitCv, sitG, rimCv;
+  function sitterK(R) { return SITTER.tall / SITTER.foot * Math.min(1, R.view.w / 420); }
+  function drawSitter(R, g, step, show) {
+    var A = SITTER, D = 2, k = sitterK(R), i;
+    if (!has(A.art)) return;
+    if (!sitCv) {
+      sitCv = document.createElement('canvas'); sitCv.width = A.w * D; sitCv.height = A.h * D; sitG = sitCv.getContext('2d');
+      // the sun is behind her: a thin warm edge along the top and sides
+      rimCv = document.createElement('canvas'); rimCv.width = A.w * D; rimCv.height = A.h * D; var r = rimCv.getContext('2d');
+      r.drawImage(A.art, 0, 0, A.w * D, A.h * D); r.globalCompositeOperation = 'source-in'; r.fillStyle = '#ffb468'; r.fillRect(0, 0, A.w * D, A.h * D);
+      r.globalCompositeOperation = 'destination-out'; r.filter = 'blur(3px)'; r.drawImage(A.art, 0, 5, A.w * D, A.h * D);
     }
-    cap([0, 1.34, 0.02], [0, 1.29, 0.03], 0.105, 0.115, 210, 3); cap([0, 1.2, 0], [0, 1.1, 0], 0.05, 0.06, 30, 2);
-    [-1, 1].forEach(function (s) {
-      cap([0.03 * s, 1.06, 0], [0.23 * s, 1.02, 0], 0.07, 0.08, 75, 2); cap([0.25 * s, 1.0, 0], [0.36 * s, 0.68, 0.06], 0.062, 0.05, 95, 2); cap([0.36 * s, 0.67, 0.07], [0.44 * s, 0.41, 0.3], 0.047, 0.035, 80, 2); cap([0.44 * s, 0.4, 0.31], [0.43 * s, 0.37, 0.4], 0.045, 0.03, 60, 1);
-      cap([0.13 * s, 0.2, 0.02], [0.56 * s, 0.17, 0.3], 0.105, 0.075, 150, 0); cap([0.56 * s, 0.14, 0.32], [0.06 * s, 0.08, 0.42], 0.068, 0.045, 125, 0); cap([0.04 * s, 0.07, 0.44], [-0.1 * s, 0.06, 0.4], 0.04, 0.035, 38, 0);
-      cap([0.08 * s, 0.98, 0.0], [0.07 * s, 0.76, 0.02], 0.12, 0.105, 95, 5);
+    var c = sitG; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, sitCv.width, sitCv.height); c.drawImage(A.art, 0, 0, sitCv.width, sitCv.height);
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(92,38,66,.20)'; c.fillRect(0, 0, sitCv.width, sitCv.height);
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.drawImage(rimCv, 0, 0);
+    c.setTransform(D, 0, 0, D, 0, 0);
+    var rel = R.kind === 'out' ? Math.sin(Math.PI * clamp(R.p, 0, 1)) : 0, pulse = R.calm ? 1 : 1 + 0.06 * Math.sin(R.now / 420);
+    A.parts.forEach(function (part, n) {
+      var on = step === n || step === 4, was = step >= 0 && n < step && step < 4, a = on ? 0.2 + 0.42 * squeeze * pulse + 0.32 * rel : was ? 0.07 : R.done ? 0.12 : 0;
+      if (a) part.forEach(function (p) { c.globalCompositeOperation = 'lighter'; glow(c, p[0], p[1], p[2] * (1.5 - 0.3 * squeeze + 0.5 * rel), on && squeeze > 0.3 ? '255,132,70' : '255,190,104', a); });
     });
-    cap([0, 0.68, 0.02], [0, 0.32, 0.02], 0.125, 0.15, 190, 1);
-  })();
-  function lookOf(reg, step) { return step === 4 ? 1 : (reg === step ? 1 : 0); }
-  function figK(R) { return 262 * Math.min(1, R.view.w / 420); }
-  /* Rounded limbs blended into one body and lit from behind by the low sun.
-     It is worked out in a small picture of its own, which keeps it quick. */
-  var FIG = 384, figP, figB, figT;
-  var FIG_F = [
-    'uniform vec4 pose; uniform vec4 held; uniform vec4 held2;',       // yaw, shoulder lift, squeeze, release; how lit each part is
-    'float cap(vec3 p, vec3 a, vec3 b, float r0, float r1){ vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h) - mix(r0, r1, h); }',
-    'float sm(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }',
-    'vec4 parts(vec3 p){ p.x = abs(p.x); float up = pose.y;',
-    '  float head = length((p - vec3(0., 1.335, .025)) * vec3(1.12, .90, 1.)) - .118; float neck = cap(p, vec3(0., 1.02, 0.), vec3(0., 1.22, .01), .062, .05);',
-    '  float chest = cap(p, vec3(.075, .93, 0.), vec3(.05, .70, .01), .128, .118); float belly = cap(p, vec3(.03, .66, .01), vec3(.05, .28, .0), .118, .155);',
-    '  float sho = cap(p, vec3(.03, 1.02 + up * .5, -.01), vec3(.215, .985 + up, 0.), .062, .076); float arm = cap(p, vec3(.235, .97 + up, 0.), vec3(.335, .66 + up * .4, .05), .067, .05);',
-    '  float fore = cap(p, vec3(.335, .66 + up * .4, .05), vec3(.43, .39, .31), .05, .033); float hand = cap(p, vec3(.43, .375, .32), vec3(.415, .335, .41), .042, .027);',
-    '  float thigh = cap(p, vec3(.13, .19, .02), vec3(.55, .17, .29), .118, .078); float shin = cap(p, vec3(.55, .14, .31), vec3(.05, .085, .43), .07, .048);',
-    '  float legs = sm(thigh, shin, .06); float mid = sm(belly, hand, .01); float top = sm(sm(sho, sm(arm, fore, .04), .06), neck, .07);',
-    '  return vec4(legs, min(mid, 9.), sm(top, chest, .10), head); }',
-    'float body(vec3 p){ vec4 d = parts(p); return sm(sm(sm(d.y, d.z, .09), d.x, .06), d.w, .035); }',
-    'void main(){ vec2 s = (gl_FragCoord.xy / bufH) * 1.65 - vec2(.825, .06); float cy = cos(pose.x), sy = sin(pose.x);',
-    '  float z = .75, d = 1.; vec3 P = vec3(0.); float hit = 0., near = 1.;',
-    '  for (int i = 0; i < 34; i++) { vec3 q = vec3(s.x, s.y + z * .1, z); P = vec3(q.x * cy - q.z * sy, q.y, q.x * sy + q.z * cy); d = body(P); near = min(near, d); if (d < .004) { hit = 1.; break; } z -= d * .96; if (z < -.75) break; }',
-    '  float a = 1. - smoothstep(.002, .012, near); if (a <= 0.) { gl_FragColor = vec4(0.); return; }',
-    '  vec2 e = vec2(.006, 0.); vec3 n = normalize(vec3(body(P + e.xyy) - body(P - e.xyy), body(P + e.yxy) - body(P - e.yxy), body(P + e.yyx) - body(P - e.yyx)));',
-    '  vec3 N = vec3(n.x * cy + n.z * sy, n.y, -n.x * sy + n.z * cy);',   // back to how we see it
-    '  float rim = pow(1. - clamp(N.z, 0., 1.), 2.4); float over = .5 + .5 * N.y;',
-    '  vec3 c = mix(vec3(.17, .085, .20), vec3(.44, .25, .40), over) * (.62 + .5 * N.z); c += vec3(1., .62, .34) * rim * (.45 + .75 * over);',
-    '  vec4 w = parts(P); w = exp(-max(w, 0.) * 26.); w /= w.x + w.y + w.z + w.w + .001; float k = dot(w, held);',
-    '  vec3 tight = vec3(1., .33, .20), ease_ = vec3(1., .74, .34); vec3 L = mix(ease_, tight, pose.z) ; c = mix(c, c * .55 + L * (.42 + .5 * N.z * N.z), k * (.38 + .5 * max(pose.z, pose.w))); c += ease_ * dot(w, held2) * .16;',
-    '  gl_FragColor = vec4(c * a, a); }'].join('\n');
+    // keep the light inside the figure
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(A.art, 0, 0, sitCv.width, sitCv.height);
+    var x = R.view.cx, y = 704, br = 1 + (R.full - 0.5) * 0.008 - (step === 4 ? squeeze * 0.012 : 0);
+    if (step >= 0) lit(g, function () { (step === 4 ? [0, 1, 2, 3] : [step]).forEach(function (n) { A.parts[n].forEach(function (p) { glow(g, x + (p[0] - 150) * k, y + (p[1] - A.foot) * k, p[2] * k * (2 + rel * 1.4), '255,176,96', (0.10 + 0.12 * squeeze + 0.2 * rel) * show); }); }); });
+    g.globalAlpha = show; g.drawImage(sitCv, x - 150 * k, y - A.foot * k * br, A.w * k, A.h * k * br); g.globalAlpha = 1;
+  }
   rooms.sky = {
-    before: function (R, kit, tex) {
-      var gl = kit.gl, i, step = R.done ? -1 : Math.min(4, R.step >> 2), on = [0, 0, 0, 0], was = [0, 0, 0, 0];
-      if (figP === undefined) {
-        figP = kit.compile('attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }', kit.HEAD + FIG_F); figB = gl.createFramebuffer(); figT = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); kit.params(figT);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, FIG, FIG, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, figB); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, figT, 0);
-      }
-      tex.fig = figT; if (!figP || (!R.on && !R.done)) return;
-      R.data.yaw = R.calm ? 0.2 : Math.sin(R.t * 0.22) * 0.42;
-      if (R.on) for (i = 0; i < 4; i++) { on[i] = lookOf(i, step); was[i] = i < step ? 1 : 0; } else was = [2, 2, 2, 2];
-      gl.bindFramebuffer(gl.FRAMEBUFFER, figB); gl.viewport(0, 0, FIG, FIG); gl.useProgram(figP.prog);
-      kit.quad(); kit.set(figP, 'bufH', FIG);
-      kit.set(figP, 'pose', [R.data.yaw, step === 2 || step === 4 ? 0.055 * squeeze : 0, squeeze, R.kind === 'out' ? Math.sin(Math.PI * clamp(R.p, 0, 1)) : 0]); kit.set(figP, 'held', on); kit.set(figP, 'held2', was);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    },
     art: { art: 'sky-platform.jpg', mask: 'sky-mask.png' },
     frag: [
-      'uniform sampler2D mask, fig; uniform vec3 st; uniform vec4 who;',
+      'uniform sampler2D mask; uniform vec3 st; uniform vec4 who;',
       'void main(){ vec2 px = here(); float deck = smoothstep(455., 768., px.y); vec2 q = px - par * (.08 + deck * 1.0 + smoothstep(420., 688., abs(px.x - 688.)) * .35 * step(px.y, 455.)); float sky = texture2D(mask, q / SZ).r;',
       // two copies of the clouds drift and fade into each other, so nothing jumps
       '  float a = fract(t / 26.), b = fract(t / 26. + .5); vec2 dir = vec2(1., -.10 * (q.x - 688.) / 688.); float far = .35 + .65 * smoothstep(340., 0., q.y);',
@@ -744,10 +715,9 @@
       '  float g = dot(c, vec3(.33)); c = mix(c, vec3(g * .8, g * .62, g * .78), st.x * .34); c *= 1. - st.x * .22 * smoothstep(120., 760., d);',
       '  float wv = st.z * 520.; float bw = exp(-pow((d - wv) / (60. + wv * .1), 2.)) * smoothstep(2.6, .2, st.z); c = glow(c, vec3(1., .80, .50) * bw * .34);',
       // the figure and its long shadow on the boards
-      '  vec2 sh = (px - vec2(who.x, who.y + 14.)) / vec2(who.z * .78, who.z * .20); c *= 1. - .5 * who.w * smoothstep(1., .1, length(sh)); vec2 fu = vec2((px.x - who.x) / who.z + .825, (who.y - px.y) / who.z + .06) / 1.65;',
-      '  if (fu.x > 0. && fu.x < 1. && fu.y > 0. && fu.y < 1.) { vec4 f = texture2D(fig, fu) * who.w; c = c * (1. - f.a) + f.rgb; }',
+      '  vec2 sh = (px - vec2(who.x - 4., who.y + who.z * .02)) / vec2(who.z * .36, who.z * .15); c *= 1. - .55 * who.w * smoothstep(1., .1, length(sh));',
       '  gl_FragColor = vec4(c, 1.); }'].join('\n'),
-    uniforms: function (R) { return { st: [squeeze, mode, wave], who: [R.view.cx + R.par.x * 0.8, 704, figK(R), R.data.show || 0] }; },
+    uniforms: function (R) { return { st: [squeeze, mode, wave], who: [R.view.cx, 704, sitterK(R) * 300, R.data.show || 0] }; },
     enter: function () { wave = 9; mode = squeeze = 0; birds = []; },
     change: function (R, kind) { if (kind === 'out' || kind === 'rest') { wave = 0; if (R.dt) for (var i = 0; i < 5; i++) birds.push({ x: rnd(500, 860), y: rnd(300, 350), vx: rnd(-1, 1) > 0 ? rnd(26, 60) : rnd(-60, -26), vy: rnd(-24, -12), p: rnd(0, 6), z: rnd(0.5, 1), t: 0 }); } },
     step: function (R) {
@@ -762,24 +732,8 @@
         g.strokeStyle = 'rgba(62,34,58,' + 0.8 * a + ')'; g.lineWidth = 1.7 * b.z; g.lineCap = 'round'; g.beginPath(); g.moveTo(b.x - 9 * b.z, b.y - f); g.quadraticCurveTo(b.x - 4 * b.z, b.y - 2 - f * 0.4, b.x, b.y); g.quadraticCurveTo(b.x + 4 * b.z, b.y - 2 - f * 0.4, b.x + 9 * b.z, b.y - f); g.stroke(); return b.t < 9;
       });
       if (!R.on && !R.done) return;
-      var step = R.done ? -1 : Math.min(4, R.step >> 2), show = (R.data.show = Math.min(1, (R.data.show || 0) + R.real * 0.8)), yaw = R.data.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), K = figK(R), X = R.view.cx + R.par.x * 0.8, Y = 704, rel = R.kind === 'out' ? R.p : 0;
-      // a dark, soft body so the light reads against the bright sky
-      lit(g, function () {
-        
-        for (var i = 0; i < PTS.length; i++) {
-          var p = PTS[i], h = step < 0 ? 0 : lookOf(p.g === 5 ? (step === 4 ? 4 : -9) : p.g, step), k = 1, dx = 0, dy = 0, rgb = '255,206,140', a = 0.2, r = 3 * p.s;
-          if (h) {
-            k = 1 - 0.24 * squeeze; a = 0.55 + squeeze * 0.45; r *= 1.15 + squeeze * 0.4;
-            if (squeeze > 0.35) { rgb = '255,128,92'; dx = Math.sin(R.now / 24 + p.p) * 0.9 * squeeze * (R.calm ? 0 : 1); }
-            if (rel) { var o = Math.sin(Math.PI * Math.min(1, rel * 1.05)); k = 1 + o * 0.75; dy = -o * 20 * p.s; a = 0.9 - 0.4 * rel; rgb = rel < 0.25 ? '255,190,120' : '255,236,190'; }
-          } else if (R.done) { a = 0.34 + 0.16 * Math.sin(R.now / 900 + p.y * 3); rgb = '255,226,170'; }
-          else if (step >= 0 && (p.g < step && p.g < 4)) { a = 0.3; rgb = '255,226,170'; }
-          var x = p.cx + (p.x - p.cx) * k, y = p.cy + (p.y - p.cy) * k, z = p.cz + (p.z - p.cz) * k, zz = z * c - x * s;
-          if (step === 2 || step === 4) if (p.g === 2) y += 0.05 * squeeze;     // shoulders rise toward the ears
-          glow(g, X + (x * c + z * s) * K + dx, Y - y * K + zz * 26 + dy + Math.sin(R.now / 1100) * 1.5 * (y - 0.3), r * (1 + zz * 0.35), rgb, a * show * (0.72 + zz * 0.6) * (0.85 + 0.15 * Math.sin(R.now / 500 + p.p)));
-        }
-      });
-      g.globalAlpha = 1;
+      R.data.show = Math.min(1, (R.data.show || 0) + R.real * 0.8);
+      drawSitter(R, g, R.done ? -1 : Math.min(4, R.step >> 2), R.data.show);
     },
   };
 
@@ -787,30 +741,29 @@
      A living candle, tea steam and leaf shadows on the paper screens. Every
      word a client finds rises from the pot in the steam. */
   var potSteam = steam(650, 566, 175, 15, '255,236,212', 1), cupA = steam(612, 604, 70, 7, '255,236,212', 0.6), cupB = steam(815, 606, 70, 7, '255,236,212', 0.6), stick = steam(353, 512, 150, 9, '235,220,205', 0.36);
-  var teaDust = motes(30, [240, 230, 1140, 720], '255,214,150', 4), teaPetals = flurry(16, petal, [40, 160, 1330, 640]), words = [], VIEW_OUT = [[[64, 175], [213, 232], [213, 560], [64, 672]], [[1174, 212], [1312, 165], [1312, 665], [1174, 600]], [[502, 346], [680, 346], [680, 506], [502, 506]], [[698, 346], [876, 346], [876, 506], [698, 506]]];
+  var teaDust = motes(30, [240, 230, 1140, 720], '255,214,150', 4), teaPetals = flurry(7, petal, [40, 160, 1330, 640]), words = [], VIEW_OUT = [[[64, 175], [213, 232], [213, 560], [64, 672]], [[1174, 212], [1312, 165], [1312, 665], [1174, 600]], [[502, 346], [680, 346], [680, 506], [502, 506]], [[698, 346], [876, 346], [876, 506], [698, 506]]];
   rooms.tea = {
     art: { art: 'tea-bare.jpg', mask: 'tea-mask.png' },
     frag: [
       'uniform sampler2D mask; uniform float fl;',
-      'void main(){ vec2 px = here(); float near = smoothstep(300., 0., px.x) + smoothstep(1076., 1376., px.x) + smoothstep(560., 768., px.y) + smoothstep(200., 0., px.y); vec2 q = px - par * (.12 + min(near, 1.2) * .75);',
-      '  vec3 m = texture2D(mask, q / SZ).rgb; float br = noise(vec2(q.x * .006 - t * .22, t * .1)); vec2 off = m.r * (-par * .9 + vec2(sin(t * .7 + q.x * .02) * .9 + (br - .5) * 3.4, 0.) * smoothstep(640., 300., q.y)); vec3 c = paint(q + off);',
-      // branches outside throw soft, stiff shadows on the paper
-      '  vec2 s = vec2(q.x * .030 + q.y * .021, q.y * .052 - q.x * .017) + vec2(sin(t * .6) * .10 + br * .25, sin(t * .43) * .05); float tw = noise(s * 1.4 + 3.) * .5 + noise(s * 3.1) * .32 + noise(s * 6.3 + 8.) * .18; float leaf = smoothstep(.44, .64, tw) * smoothstep(.30, .62, noise(q * .008 + 11.)); float edge = smoothstep(560., 120., q.y) * .55 + .35;',
-      '  c *= 1. - m.g * leaf * .30 * edge; c = glow(c, vec3(1., .74, .40) * m.g * (1. - leaf) * .10 * (.7 + .3 * sin(t * .35)));',
-      '  float d = length((px - vec2(690., 372.)) * vec2(1., 1.2)); float an = atan(px.y - 340., px.x - 690.); float ray = noise(vec2(an * 7., t * .05)) * noise(vec2(an * 17. + 3., -t * .04)); c = glow(c, vec3(1., .74, .40) * (exp(-d / 150.) * .16 + ray * exp(-d / 380.) * .30));',
+      'void main(){ vec2 px = here(); vec2 q = px; vec3 m = texture2D(mask, q / SZ).rgb; vec3 c = paint(q);',
+      // branches outside leave soft, still shadows on the paper
+      '  vec2 s = vec2(q.x * .030 + q.y * .021, q.y * .052 - q.x * .017); float tw = noise(s * 1.4 + 3.) * .5 + noise(s * 3.1) * .32 + noise(s * 6.3 + 8.) * .18; float leaf = smoothstep(.44, .64, tw) * smoothstep(.30, .62, noise(q * .008 + 11.)); float edge = smoothstep(560., 120., q.y) * .55 + .35;',
+      '  c *= 1. - m.g * leaf * .26 * edge; c = glow(c, vec3(1., .74, .40) * m.g * (1. - leaf) * .08);',
+      '  float d = length((px - vec2(690., 372.)) * vec2(1., 1.2)); c = glow(c, vec3(1., .74, .40) * (exp(-d / 150.) * .16 + exp(-d / 380.) * .07));',
       // candlelight breathing on the table, the pot and the floor
-      '  vec2 k = (q - vec2(545., 560.)) * vec2(1., 1.5); c *= 1. + exp(-dot(k, k) / 38000.) * (.18 + fl * 1.6); gl_FragColor = vec4(c, 1.); }'].join('\n'),
+      '  vec2 k = (q - vec2(545., 560.)) * vec2(1., 1.5); c *= 1. + exp(-dot(k, k) / 38000.) * (.18 + fl * .7); gl_FragColor = vec4(c, 1.); }'].join('\n'),
     uniforms: function (R) { return { fl: light(R, 3) - 0.86 }; },
     enter: function () { words = []; },
-    word: function (R, text) { if (text) { side = -side; if (words.length > 5) words.shift(); words.push({ s: text, t: 0, x: (words.length % 3 - 1) * 190, p: rnd(0, 6), side: side }); S().chime(words.length); } puff = 1; },
-    tap: function (R, x, y) { if (Math.hypot(x - 715, y - 590) < 90) { puff = 1; S().drop(); } else S().chime(Math.floor(x / 230)); },
+    word: function (R, text) { if (text) { side = -side; if (words.length > 5) words.shift(); words.push({ s: text, t: 0, x: (words.length % 3 - 1) * 190, p: rnd(0, 6), side: side }); } puff = 1; },
+    tap: function (R, x, y) { if (Math.hypot(x - 715, y - 590) < 90) { puff = 1; } },
     draw: function (R, g) {
       if (!R.live) return;
       g.save(); g.beginPath(); VIEW_OUT.forEach(function (p) { p.forEach(function (v, i) { if (i) g.lineTo(v[0], v[1]); else g.moveTo(v[0], v[1]); }); g.closePath(); }); g.clip(); teaPetals(R, g, 0.4); g.restore();
       puff = Math.max(0, puff - R.real * 0.35);
       potSteam(R, g, 1.4 + puff * 2.4); cupA(R, g, 1.2); cupB(R, g, 1.2); stick(R, g, 1.5); teaDust(R, g, 0.5, 0);
       // the flame: an outer body, a bright core and a blue foot, leaning in the draught
-      var f = light(R, 3), x = 545 + R.par.x * 0.4, y = 493 + R.par.y * 0.4, lean = R.calm ? 0 : Math.sin(R.t * 1.3) * 2 + Math.sin(R.t * 4.7) * 1.1, h = 33 * (0.92 + (f - 0.86) * 1.6);
+      var f = light(R, 3), x = 545, y = 493, lean = R.calm ? 0 : Math.sin(R.t * 1.3) * 2 + Math.sin(R.t * 4.7) * 1.1, h = 33 * (0.92 + (f - 0.86) * 1.6);
       g.strokeStyle = '#3a2414'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y + 2); g.lineTo(x + 0.6, y - 5); g.stroke();
       lit(g, function () { glow(g, x, y - 14, 105 * f, '255,170,70', 0.42); glow(g, x, y - 14, 34, '255,214,120', 0.55); });
       [[6.2, 1, 'rgba(255,150,40,.85)', 'rgba(255,196,90,.95)'], [3.9, 0.72, 'rgba(255,214,110,.95)', 'rgba(255,250,225,1)']].forEach(function (l) {

@@ -27,8 +27,7 @@
     kind: '', p: 0, step: 0, on: false,
     view: { x: 0, y: 0, w: W, h: H, s: 1 },
     pan: 0,              // hub only: how far the view has been turned
-    par: { x: 0, y: 0 }, // a little parallax from the pointer and a slow drift
-    aim: { x: 0, y: 0 },
+    par: { x: 0, y: 0 }, // the camera holds still: drifting paintings made people queasy
     data: {},
   };
 
@@ -131,8 +130,7 @@
   }
 
   function look() {
-    var room = rooms[cur], z = room.fixedView ? 1 : 1.028 + R.full * 0.014;
-    var s = Math.max(R.cw / W, R.ch / H) * z;
+    var room = rooms[cur], s = Math.max(R.cw / W, R.ch / H);
     R.view.s = s; R.view.w = R.cw / s; R.view.h = R.ch / s;
     R.view.x = (W - R.view.w) / 2 + (room.fixedView ? R.pan : 0);
     R.view.y = (H - R.view.h) / 2;
@@ -153,7 +151,6 @@
     var key = cur + kind + R.step;
     if (key !== R.key) {
       R.key = key;
-      if (global.GardenSound) GardenSound.breath(kind, b && b.dur);
       if (rooms[cur].change) rooms[cur].change(R, kind, R.kind);
     }
     R.kind = kind;
@@ -207,9 +204,6 @@
       slow = slow * 0.97 + raw * 0.03;
       if (slow > 0.027 && quality > 0.55 && now - (R.eased || 0) > 2500) { quality *= 0.85; R.eased = now; slow = 0.017; size(); }
     }
-    R.par.x += (R.aim.x * 7 + (R.calm ? 0 : Math.sin(R.t * 0.13) * 3) - R.par.x) * Math.min(1, dt * 1.8);
-    R.par.y += (R.aim.y * 3.5 + (R.calm ? 0 : Math.sin(R.t * 0.17 + 1) * 1.4) - R.par.y) * Math.min(1, dt * 1.8);
-    if (R.calm) { R.par.x = R.par.y = 0; }
     breathe(dt);
     if (rooms[cur].step) rooms[cur].step(R);
     look();
@@ -236,7 +230,6 @@
   function listen() {
     var down = false, prev;
     addEventListener('pointermove', function (e) {
-      R.aim.x = -(e.clientX / innerWidth - 0.5) * 2; R.aim.y = -(e.clientY / innerHeight - 0.5) * 2;
       if (!down || !cur) return;
       var p = toArt(e);
       if (rooms[cur].drag) rooms[cur].drag(R, p.x, p.y, prev);

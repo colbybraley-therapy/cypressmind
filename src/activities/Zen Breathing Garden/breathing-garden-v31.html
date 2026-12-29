@@ -624,7 +624,7 @@
     .room-canvas, .room-vignette { pointer-events:none; }
     .scene { touch-action:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
     .reflect-panel, .sensory-stack, .tea-alphabet, .color-picker { touch-action:auto; }
-    #hub.exiting { transform:scale(2.5); transition:opacity 1.1s ease-in 0.15s, transform 1.3s cubic-bezier(.5,0,.8,.6); }
+    #hub.exiting { transform:scale(1.06); transition:opacity 0.9s ease, transform 1.2s ease-out; }
     .hub-zone:hover, .hub-zone.lit { background:transparent; }
     .hub-zone:focus-visible { outline:2px solid var(--amber); outline-offset:4px; }
     .hub-zone .hub-zone-label { opacity:0; transition:opacity 0.7s ease; }
@@ -635,6 +635,8 @@
       background:rgba(10,7,3,0.55); border:1px solid rgba(232,168,85,0.3); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
     }
     .corner-btns button:hover { background:rgba(232,168,85,0.18); }
+    .hub-turn { position:absolute; top:46%; z-index:13; width:48px; height:48px; border-radius:50%; padding:13px; cursor:pointer; color:var(--amber-light); background:rgba(10,7,3,0.62); border:1px solid rgba(232,168,85,0.4); transition:opacity 0.4s; }
+    .hub-turn svg { display:block; width:100%; height:100%; } .hub-turn.left { left:14px; } .hub-turn.right { right:14px; } .hub-turn[disabled] { opacity:0; pointer-events:none; }
     .corner-btns svg { display:block; width:100%; height:100%; }
     .corner-btns .off, .corner-btns [aria-pressed="true"] .on { display:none; } .corner-btns [aria-pressed="true"] .off { display:inline; }
     body.calm .scene, body.calm #hub.exiting { transform:none; transition:opacity 0.6s ease; }
@@ -724,6 +726,8 @@
       <div class="hub-zone" data-room="tea" style="left:85.97%;top:54.43%;width:10.9%;height:31.18%" onclick="goRoom('tea')"><span class="hub-zone-label">Tea Room · Alphabet Grounding</span></div>
     </div>
   </div>
+  <button class="hub-turn left" id="hub-left" disabled aria-label="Look left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button class="hub-turn right" id="hub-right" disabled aria-label="Look right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></button>
   <div class="hub-text">
     <p>Find a comfortable position. Take a breath.<br>When you're ready, follow the light — or choose your own path.</p>
   </div>
@@ -1965,11 +1969,18 @@ function startGarden() {
   zones.forEach(z => {
     z.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') GardenLife.rooms.hub.hold(z.dataset.room); });
     z.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') GardenLife.rooms.hub.hold(null); });
+    z.addEventListener('focus', () => { if (z.matches(':focus-visible')) GardenLife.rooms.hub.show(z.dataset.room); });
+    z.addEventListener('blur', () => GardenLife.rooms.hub.hold(null));
     z.tabIndex = 0; z.setAttribute('role', 'button');
     z.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goRoom(z.dataset.room); } });
   });
   let shownPan = null, shownDoor = null;
-  GardenLife.R.onHub = (R, door, lit) => {
+  const left = document.getElementById('hub-left'), right = document.getElementById('hub-right');
+  left.addEventListener('click', () => GardenLife.rooms.hub.turn(-1));
+  right.addEventListener('click', () => GardenLife.rooms.hub.turn(1));
+  GardenLife.R.onHub = (R, door, lit, over) => {
+    // arrows appear only when part of the room is off screen
+    left.disabled = !(over > 60 && R.pan > 8 - over); right.disabled = !(over > 60 && R.pan < over - 8);
     if (R.pan !== shownPan) { shownPan = R.pan; inner.style.marginLeft = (-R.pan * R.view.s) + 'px'; }
     const now = lit > 0.5 ? door : null;
     if (now !== shownDoor || R.view.w < 1370) {
