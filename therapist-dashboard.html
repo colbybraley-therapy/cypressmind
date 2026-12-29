@@ -1042,7 +1042,7 @@
             <div id="j-client-label" style="font-size:10px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;color:var(--hunter-green);margin-bottom:10px;">Journal</div>
             <div style="display:flex;align-items:center;gap:8px;">
               <input id="j-email-input" type="email" placeholder="Client email address"
-                oninput="jClientEmail=this.value.trim()"
+                oninput="jClientEmail=this.value.trim();jLoaded=false"
                 style="flex:1;font-family:var(--sans);font-size:12px;padding:7px 10px;border:0.5px solid var(--border);border-radius:6px;outline:none;color:var(--ink);background:#fff;" />
               <button onclick="jClientEmail=document.getElementById('j-email-input').value.trim();loadJournalTab()"
                 style="font-family:var(--sans);font-size:12px;font-weight:500;color:var(--slate);background:var(--off-white);border:0.5px solid var(--border);border-radius:6px;padding:7px 10px;cursor:pointer;white-space:nowrap;">Load</button>
@@ -1621,7 +1621,9 @@
     if (!client) return;
     currentClient = client;
     // Reset journal state for new client; restore saved email if any
-    jClientAuthId = null;
+    jLoaded = false;
+    jHideStatus();
+    jShow([]);   // never leave the last client's entries on screen
     jClientEmail = localStorage.getItem('j_email_' + client.id) || null;
     const jei = document.getElementById('j-email-input');
     if (jei) jei.value = jClientEmail || '';
@@ -2936,8 +2938,8 @@
   /* ─────────────────────────────────────────
      JOURNAL TAB
   ───────────────────────────────────────── */
-  let jAllEntries = [], jChartInstance = null, jRealtimeChannel = null;
-  let jClientEmail = null, jClientAuthId = null;
+  let jAllEntries = [], jChartInstance = null;
+  let jClientEmail = null, jLoaded = false;   // jLoaded: a load was asked for, so keep it fresh
 
   const PLUTCHIK_COLORS = {
     joy:'#f6c84b', trust:'#8bc34a', fear:'#b5cc18', surprise:'#26c6da',
@@ -2975,7 +2977,7 @@
 
   async function loadJournalTab(autoLoad) {
     if (!currentClient) return;
-    jHideStatus();
+    if (!autoLoad) jHideStatus();
     document.getElementById('j-client-label').textContent = `${currentClient.name}'s Journal`;
 
     const emailInput = document.getElementById('j-email-input');
@@ -2985,51 +2987,66 @@
       if (!autoLoad) jShowStatus('Enter the client\'s email above and click Load.', false);
       return;
     }
+    jClientEmail = jClientEmail.toLowerCase();
+    jLoaded = true;
     if (emailInput && !emailInput.value) emailInput.value = jClientEmail;
     localStorage.setItem('j_email_' + currentClient.id, jClientEmail);
 
-    // Look up client's auth UID by email
-    const { data: authId, error: rpcErr } = await db.rpc('get_client_id_by_email', { p_email: jClientEmail });
-    if (rpcErr) { jShowStatus(`Lookup error: ${rpcErr.message}`, true); return; }
-
-    jClientAuthId = authId || null;
-    if (!jClientAuthId) {
-      jShowStatus(`${jClientEmail} hasn't logged in yet — send them the sign-in link first.`, false);
-      return;
-    }
-
-    const { data, error } = await db.rpc('get_journal_entries_for_client', { p_email: jClientEmail });
+    const forClient = currentClient.id, forEmail = jClientEmail;
+    const { data, error } = await db.rpc('journal_shared_entries', { p_client_email: forEmail });
+    // The therapist may have opened another client while this was loading
+    if (currentClient?.id !== forClient || jClientEmail !== forEmail) return;
     if (error) { jShowStatus(`Error loading entries: ${error.message}`, true); return; }
 
-    jAllEntries = data || [];
+    if (data.status !== 'connected') {
+      jShow([]);
+      jShowStatus(data.status === 'invited'
+        ? `${forEmail} hasn't accepted yet. They'll see your invitation when they sign in to their journal.`
+        : `${forEmail} isn't connected to you. Choose Send invite to ask them.`, false);
+      return;
+    }
     jHideStatus();
-    jRenderStats(jAllEntries);
-    jRenderEntries(jAllEntries);
-    jRenderPrep(jAllEntries);
-
-    // Realtime
-    if (jRealtimeChannel) db.removeChannel(jRealtimeChannel);
-    jRealtimeChannel = db.channel(`jdash:${jClientAuthId}`)
-      .on('postgres_changes', { event:'*', schema:'public', table:'journal_entries', filter:`client_id=eq.${jClientAuthId}` },
-        () => loadJournalTab())
-      .subscribe();
+    jShow(data.entries);
   }
+
+  function jShow(entries) {
+    jAllEntries = entries;
+    jRenderStats(entries);
+    jRenderEntries(entries);
+    jRenderPrep(entries);
+  }
+
+  // Pick up newly shared entries while the tab is on screen
+  setInterval(() => {
+    const open = document.getElementById('tab-journal')?.style.display !== 'none'
+      && document.getElementById('pg-client')?.classList.contains('active');
+    if (open && jLoaded && !document.hidden) loadJournalTab(true);
+  }, 20000);
 
   async function jSendMagicLink() {
     const btn = document.getElementById('j-send-btn');
     if (!jClientEmail) { jShowStatus('Enter the client email first.', true); return; }
     btn.textContent = 'Sending…'; btn.disabled = true;
-    // Ensure therapist_clients record exists so the client's login can link their UID
-    await db.from('therapist_clients').upsert(
+    jClientEmail = jClientEmail.toLowerCase();
+    // The invitation the client sees, and can accept, in their journal
+    const { error: inviteErr } = await db.from('therapist_clients').upsert(
       { therapist_id: currentUser.id, client_email: jClientEmail, client_name: currentClient.name || null },
-      { onConflict: 'therapist_id,client_email' }
+      { onConflict: 'therapist_id,client_email', ignoreDuplicates: true }
     );
+    if (inviteErr) {
+      console.error('invite error:', inviteErr);
+      jShowStatus('Could not save the invitation. Try again.', true);
+      btn.textContent = 'Send invite'; btn.disabled = false;
+      return;
+    }
     const { error } = await otpClient.auth.signInWithOtp({
       email: jClientEmail,
       options: { emailRedirectTo: 'https://cypressmind.com/journal' }
     });
     if (error) {
-      jShowStatus('Could not send link — try again.', true);
+      jShowStatus(/signups? not allowed/i.test(error.message || '')
+        ? 'Invitation saved, but this person has no journal account and new accounts are turned off for now.'
+        : 'Invitation saved, but the sign-in email could not be sent. Try again.', true);
     } else {
       jShowStatus(`✓ Sign-in link sent to ${jClientEmail}`, false);
     }
