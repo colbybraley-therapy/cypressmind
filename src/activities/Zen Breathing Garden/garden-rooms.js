@@ -658,51 +658,52 @@
   };
 
   /* ═══════════════════ SKY PLATFORM ═══════════════════
-     Sage Maren stands on the deck and tenses along with you. Warm light shows
-     which muscles to tighten, and letting go sends the warmth outward.
-     To use another character, change SITTER: the picture, its size, how tall
-     it stands, and where each part of the body is within the picture. */
-  var birds = [], wave = 9, mode = 0, squeeze = 0;
-  var SITTER = {
-    art: picture('sage-maren.webp'), w: 308, h: 614, foot: 556, tall: 440,
-    parts: [                                                          // x, y, radius
-      [[84, 538, 34], [186, 524, 40], [100, 470, 46], [180, 468, 46], [140, 430, 44]],   // feet and legs
-      [[140, 300, 46], [150, 250, 40], [80, 296, 30], [226, 326, 30]],                   // stomach and hands
-      [[86, 160, 38], [182, 170, 36], [66, 222, 34], [204, 226, 32], [212, 280, 26]],    // shoulders and arms
-      [[144, 96, 40]],                                                                  // face
-    ],
-  };
-  var sitCv, sitG, rimCv;
-  function sitterK(R) { return SITTER.tall / SITTER.foot * Math.min(1, R.view.w / 420); }
-  function drawSitter(R, g, step, show) {
-    var A = SITTER, D = 2, k = sitterK(R), i;
-    if (!has(A.art)) return;
-    if (!sitCv) {
-      sitCv = document.createElement('canvas'); sitCv.width = A.w * D; sitCv.height = A.h * D; sitG = sitCv.getContext('2d');
-      // the sun is behind her: a thin warm edge along the top and sides
-      rimCv = document.createElement('canvas'); rimCv.width = A.w * D; rimCv.height = A.h * D; var r = rimCv.getContext('2d');
-      r.drawImage(A.art, 0, 0, A.w * D, A.h * D); r.globalCompositeOperation = 'source-in'; r.fillStyle = '#ffb468'; r.fillRect(0, 0, A.w * D, A.h * D);
-      r.globalCompositeOperation = 'destination-out'; r.filter = 'blur(3px)'; r.drawImage(A.art, 0, 5, A.w * D, A.h * D);
-    }
-    var c = sitG; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, sitCv.width, sitCv.height); c.drawImage(A.art, 0, 0, sitCv.width, sitCv.height);
-    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(92,38,66,.20)'; c.fillRect(0, 0, sitCv.width, sitCv.height);
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.drawImage(rimCv, 0, 0);
-    c.setTransform(D, 0, 0, D, 0, 0);
-    var rel = R.kind === 'out' ? Math.sin(Math.PI * clamp(R.p, 0, 1)) : 0, pulse = R.calm ? 1 : 1 + 0.06 * Math.sin(R.now / 420);
-    A.parts.forEach(function (part, n) {
-      var on = step === n || step === 4, was = step >= 0 && n < step && step < 4, a = on ? 0.2 + 0.42 * squeeze * pulse + 0.32 * rel : was ? 0.07 : R.done ? 0.12 : 0;
-      if (a) part.forEach(function (p) { c.globalCompositeOperation = 'lighter'; glow(c, p[0], p[1], p[2] * (1.5 - 0.3 * squeeze + 0.5 * rel), on && squeeze > 0.3 ? '255,132,70' : '255,190,104', a); });
-    });
-    // keep the light inside the figure
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(A.art, 0, 0, sitCv.width, sitCv.height);
-    var x = R.view.cx, y = 704, br = 1 + (R.full - 0.5) * 0.008 - (step === 4 ? squeeze * 0.012 : 0);
-    if (step >= 0) lit(g, function () { (step === 4 ? [0, 1, 2, 3] : [step]).forEach(function (n) { A.parts[n].forEach(function (p) { glow(g, x + (p[0] - 150) * k, y + (p[1] - A.foot) * k, p[2] * k * (2 + rel * 1.4), '255,176,96', (0.10 + 0.12 * squeeze + 0.2 * rel) * show); }); }); });
-    g.globalAlpha = show; g.drawImage(sitCv, x - 150 * k, y - A.foot * k * br, A.w * k, A.h * k * br); g.globalAlpha = 1;
-  }
+     She sits on the deck and does the exercise with you. The picture is moved
+     like a puppet: her ribs rise, her head and hair stir, and each part of
+     the body really tightens, then lets go. Everything about her is measured
+     in the pixels of the original 832 x 1248 picture (cut to 720 x 944). */
+  var birds = [], wave = 9, mode = 0, squeeze = 0, lungs = 0.5, breeze = 0, ease_ = 0;
+  var sitArt = picture('sky-sitter.webp'), SEAT = { x: 415, y: 1086, k: 0.46, at: 712 };
+  function sitK(R) { return SEAT.k * Math.min(1, R.view.w / 340); }
+  var SITTER_F = [
+    'uniform sampler2D sitter; uniform vec4 who, tight, warm, pose;',   // pose: breath, ease, breeze, head turn
+    'float at(vec2 p, vec2 c, vec2 r){ vec2 d = (p - c) / r; return exp(-dot(d, d)); }',
+    'vec2 pinch(vec2 p, vec2 c, vec2 r, float k){ return (c - p) * at(p, c, r) * k; }',
+    'vec2 both(vec2 p){ return vec2(415. + abs(p.x - 415.), p.y); }',   // the right-hand side, for things that come in pairs
+    'vec2 stir(vec2 p){ vec2 d = vec2(0.), m = both(p); float sd = p.x < 415. ? -1. : 1., dx = p.x - 415.;',
+    // breathing: ribs widen, the chest and all above it lift
+    '  float br = pose.x; d += at(p, vec2(415., 640.), vec2(150., 120.)) * br * vec2(dx * .040, -3.5); d.y -= br * 11. * smoothstep(850., 560., p.y); d.x += at(p, vec2(415., 775.), vec2(120., 60.)) * br * dx * .022;',
+    '  d.x += 2.2 * sin(t * .42) * smoothstep(1000., 480., p.y);',
+    // the head balances on the neck
+    '  float hd = smoothstep(505., 430., p.y); vec2 h = p - vec2(415., 480.); d += hd * (vec2(-h.y, h.x) * pose.w + vec2(0., 1.6 * sin(t * .31) + 5. * pose.y));',
+    // loose hair lifts in the breeze, most at the tips
+    '  float hr = smoothstep(72., 112., abs(dx)) * smoothstep(250., 430., p.y) * smoothstep(492., 462., p.y); d.x += hr * (sin(t * 1.25 + p.y * .021 + sd) * 4. + sin(t * 2.1 + p.y * .034 + sd * 2.) * 1.6 + pose.z * (9. + 4. * sin(t * 3.1 + p.y * .03))); d.y -= hr * pose.z * 3.;',
+    '  d.x += at(p, vec2(415., 905.), vec2(90., 26.)) * sin(t * 1.1 + p.x * .02) * (1. + pose.z * 2.);',
+    // feet and legs: toes curl, knees draw up
+    '  float q = tight.x; d += pinch(p, vec2(612., 1052.), vec2(46., 40.), .24 * q) + pinch(p, vec2(236., 1054.), vec2(44., 34.), .24 * q); d += at(m, vec2(690., 930.), vec2(130., 110.)) * q * vec2(-7. * sd, -11.);',
+    // stomach pulls in, hands close
+    '  q = tight.y; d.x -= at(p, vec2(415., 770.), vec2(120., 75.)) * q * dx * .10; vec2 hc = vec2(415. + sd * 286., 892.); d += pinch(p, hc, vec2(52., 50.), .26 * q);',
+    // shoulders rise toward the ears and the arms draw in
+    '  q = tight.z; float sh = smoothstep(45., 140., abs(dx)) * smoothstep(850., 580., p.y) * smoothstep(418., 500., p.y); d += sh * q * vec2(-8. * sd, -30.); d.y += hd * q * 5.;',
+    // eyes, brow, cheeks and mouth scrunch together
+    '  q = tight.w; d += at(m, vec2(451., 326.), vec2(36., 17.)) * q * vec2(-5. * sd, 8.); d.y -= at(m, vec2(456., 392.), vec2(34., 24.)) * q * 7.; d += pinch(p, vec2(416., 414.), vec2(40., 22.), .22 * q); d += pinch(p, vec2(415., 366.), vec2(70., 70.), .05 * q);',
+    // and the corners of the mouth lift as it all lets go
+    '  d += at(m, vec2(442., 411.), vec2(13., 11.)) * pose.y * vec2(2.4 * sd, -3.4); return d; }',
+    'vec4 her(vec2 p){ vec2 u = (p - vec2(56., 176.)) / vec2(720., 944.); if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return vec4(0.); return texture2D(sitter, u); }',
+    'vec3 seat(vec3 c, vec2 px){ vec2 p = (px - who.xy) / who.z + vec2(415., 1086.); if (p.x < 30. || p.x > 800. || p.y < 150. || p.y > 1130.) return c;',
+    '  vec2 q = p - stir(p); q = p - stir(mix(p, q, .5)); vec4 f = her(q); float a = f.a * who.w; if (a < .004) return c; vec3 k = f.rgb;',
+    // evening light: soft shade in front, the low sun along her edges
+    '  float lum = dot(k, vec3(.35, .5, .15)); k = mix(k, k * vec3(1., .84, .82), .75) * mix(1.0, .84, smoothstep(700., 1090., q.y)); k *= 1. + .07 * (pose.x - .5) * at(q, vec2(415., 620.), vec2(120., 110.));',
+    '  float open = 0.; open += 1. - her(q + vec2(0., -7.)).a; open += 1. - her(q + vec2(-7., -4.)).a; open += 1. - her(q + vec2(7., -4.)).a; open += .6 * (1. - her(q + vec2(-15., -9.)).a) + .6 * (1. - her(q + vec2(15., -9.)).a); open /= 4.2;',
+    '  k += vec3(1., .60, .28) * open * (.34 + .5 * lum) * (.85 + .1 * sin(t * .4) + st.y * .5) * smoothstep(1090., 700., q.y);',
+    // the part being worked: warm while held, spreading as it is released
+    '  vec2 m = both(q); float sp = 1. + st.y * .55; vec4 z; z.x = max(at(q, vec2(415., 1040.), vec2(230., 50.) * sp), at(m, vec2(640., 940.), vec2(110., 75.) * sp)); z.y = max(at(q, vec2(415., 765.), vec2(95., 70.) * sp), at(m, vec2(701., 880.), vec2(55., 52.) * sp)); z.z = max(at(m, vec2(545., 545.), vec2(70., 62.) * sp), at(m, vec2(590., 700.), vec2(48., 100.) * sp)); z.w = at(q, vec2(415., 360.), vec2(72., 82.) * sp);',
+    '  float g = min(1., dot(z, warm)); vec3 hue = mix(vec3(1., .72, .34), vec3(1., .42, .20), st.x); k = glow(k, hue * g * (.42 + .40 * lum));',
+    '  return mix(c, k, a); }'].join('\n');
   rooms.sky = {
-    art: { art: 'sky-platform.jpg', mask: 'sky-mask.png' },
+    art: { art: 'sky-platform.jpg', mask: 'sky-mask.png', sitter: 'sky-sitter.webp' },
     frag: [
-      'uniform sampler2D mask; uniform vec3 st; uniform vec4 who;',
+      'uniform sampler2D mask; uniform vec3 st;', SITTER_F,
       'void main(){ vec2 px = here(); float deck = smoothstep(455., 768., px.y); vec2 q = px - par * (.08 + deck * 1.0 + smoothstep(420., 688., abs(px.x - 688.)) * .35 * step(px.y, 455.)); float sky = texture2D(mask, q / SZ).r;',
       // two copies of the clouds drift and fade into each other, so nothing jumps
       '  float a = fract(t / 26.), b = fract(t / 26. + .5); vec2 dir = vec2(1., -.10 * (q.x - 688.) / 688.); float far = .35 + .65 * smoothstep(340., 0., q.y);',
@@ -714,26 +715,37 @@
       // held: the evening closes in. Let go: warmth rolls out over everything
       '  float g = dot(c, vec3(.33)); c = mix(c, vec3(g * .8, g * .62, g * .78), st.x * .34); c *= 1. - st.x * .22 * smoothstep(120., 760., d);',
       '  float wv = st.z * 520.; float bw = exp(-pow((d - wv) / (60. + wv * .1), 2.)) * smoothstep(2.6, .2, st.z); c = glow(c, vec3(1., .80, .50) * bw * .34);',
-      // the figure and its long shadow on the boards
-      '  vec2 sh = (px - vec2(who.x - 4., who.y + who.z * .02)) / vec2(who.z * .36, who.z * .15); c *= 1. - .55 * who.w * smoothstep(1., .1, length(sh));',
+      // she sits on the boards, with a soft shadow falling toward us
+      '  vec2 s1 = (px - who.xy - vec2(0., -8.)) / (who.z * vec2(350., 62.)), s2 = (px - who.xy - vec2(0., 22.)) / (who.z * vec2(330., 150.)); c *= 1. - who.w * (.50 * smoothstep(1., .2, length(s1)) + .26 * smoothstep(1., .0, length(s2)) * step(-.6, s2.y)); c = seat(c, px);',
       '  gl_FragColor = vec4(c, 1.); }'].join('\n'),
-    uniforms: function (R) { return { st: [squeeze, mode, wave], who: [R.view.cx, 704, sitterK(R) * 300, R.data.show || 0] }; },
-    enter: function () { wave = 9; mode = squeeze = 0; birds = []; },
+    uniforms: function (R) {
+      var n = R.on ? Math.min(4, R.step >> 2) : -1, on = [0, 1, 2, 3].map(function (i) { return n === 4 || n === i ? 1 : 0; });
+      var hot = 0.25 + 0.75 * Math.max(squeeze, mode);
+      return { st: [squeeze, mode, wave], who: [R.view.cx, SEAT.at, sitK(R), R.data.show || 0], tight: on.map(function (v) { return v * squeeze; }),
+        warm: on.map(function (v, i) { return v ? v * hot : n > i && n < 4 ? 0.12 : R.done ? 0.22 : 0; }), pose: [lungs, ease_, breeze, 0.020 * Math.sin(R.t * 0.37) + 0.011 * Math.sin(R.t * 0.83)] };
+    },
+    enter: function () { wave = 9; mode = squeeze = breeze = ease_ = 0; lungs = 0.5; birds = []; },
     change: function (R, kind) { if (kind === 'out' || kind === 'rest') { wave = 0; if (R.dt) for (var i = 0; i < 5; i++) birds.push({ x: rnd(500, 860), y: rnd(300, 350), vx: rnd(-1, 1) > 0 ? rnd(26, 60) : rnd(-60, -26), vy: rnd(-24, -12), p: rnd(0, 6), z: rnd(0.5, 1), t: 0 }); } },
     step: function (R) {
+      R.data.show = Math.min(1, (R.data.show || 0) + R.real * 1.2);
+      // a breath in with the squeeze and out with the release; on her own, slow and even
+      var air = R.on ? R.full : R.calm ? 0.5 : 0.5 - 0.5 * Math.cos(R.now / 960);
+      lungs += (air - lungs) * Math.min(1, R.real * (R.on ? 5 : 2));
+      ease_ += ((R.kind === 'out' ? 1 : R.done ? 0.8 : R.on ? 0 : 0.25) - ease_) * Math.min(1, R.real * 1.1);
+      var gust = R.calm ? 0 : Math.max(0, Math.sin(R.now / 2900) * Math.sin(R.now / 1270)) * 0.6 + (R.kind === 'out' ? 0.6 : 0) + (R.data.puff || 0);
+      R.data.puff = Math.max(0, (R.data.puff || 0) - R.real * 0.7); breeze += (gust - breeze) * Math.min(1, R.real * 1.6);
       wave += R.real; var tight = R.kind === 'in' ? L.ease(R.p) : R.kind === 'full' ? 1 : 0;
       squeeze += (tight - squeeze) * Math.min(1, R.real * (tight ? 8 : 3));
       mode += ((R.kind === 'out' ? Math.sin(Math.PI * clamp(R.p, 0, 1)) : R.done ? 0.35 : 0) - mode) * Math.min(1, R.real * 4);
     },
-    tap: function (R, x, y) { if (R.dt) for (var i = 0; i < 3; i++) birds.push({ x: x, y: Math.min(y, 340), vx: rnd(-50, 50), vy: rnd(-24, -12), p: rnd(0, 6), z: rnd(0.5, 1), t: 0 }); },
+    tap: function (R, x, y) { R.data.puff = 1; if (R.dt) for (var i = 0; i < 3; i++) birds.push({ x: x, y: Math.min(y, 340), vx: rnd(-50, 50), vy: rnd(-24, -12), p: rnd(0, 6), z: rnd(0.5, 1), t: 0 }); },
     draw: function (R, g) {
       birds = birds.filter(function (b) {
         b.t += R.dt; b.x += b.vx * R.dt; b.y += b.vy * R.dt; b.p += R.dt * 9; var f = Math.sin(b.p) * 5 * b.z, a = clamp(b.t * 2, 0, 1) * clamp((9 - b.t) / 2, 0, 1);
         g.strokeStyle = 'rgba(62,34,58,' + 0.8 * a + ')'; g.lineWidth = 1.7 * b.z; g.lineCap = 'round'; g.beginPath(); g.moveTo(b.x - 9 * b.z, b.y - f); g.quadraticCurveTo(b.x - 4 * b.z, b.y - 2 - f * 0.4, b.x, b.y); g.quadraticCurveTo(b.x + 4 * b.z, b.y - 2 - f * 0.4, b.x + 9 * b.z, b.y - f); g.stroke(); return b.t < 9;
       });
-      if (!R.on && !R.done) return;
-      R.data.show = Math.min(1, (R.data.show || 0) + R.real * 0.8);
-      drawSitter(R, g, R.done ? -1 : Math.min(4, R.step >> 2), R.data.show);
+      // without WebGL she still keeps you company, as a picture that breathes
+      if (!R.live && has(sitArt)) { var k = sitK(R), b = 1 + (lungs - 0.5) * 0.012; g.drawImage(sitArt, R.view.cx - (SEAT.x - 56) * k, SEAT.at - (SEAT.y - 176) * k * b, 720 * k, 944 * k * b); }
     },
   };
 

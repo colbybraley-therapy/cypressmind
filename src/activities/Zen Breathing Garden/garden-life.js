@@ -84,7 +84,8 @@
     im.onload = function () {
       if (!gl || textures[file] !== T) return;
       T.tex = gl.createTexture(); params(T.tex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+      var kind = /\.webp$/.test(file) ? gl.RGBA : gl.RGB;            // cut-outs carry their own edges
+      gl.texImage2D(gl.TEXTURE_2D, 0, kind, kind, gl.UNSIGNED_BYTE, im);
       T.ready = true;
     };
     im.onerror = function () { console.warn('[GardenLife] missing picture', file); };
