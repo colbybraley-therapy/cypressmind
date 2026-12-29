@@ -120,16 +120,17 @@
     if (old) { old.gate.gain.cancelScheduledValues(t); old.gate.gain.setTargetAtTime(0, t, 0.45); setTimeout(function () { old.gate.disconnect(); for (var k in old) if (old[k] && old[k].src) old[k].src.stop(); }, 3500); }
     g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(1, t, 1); g.connect(master);
     bed = { id: spot, gate: g, out: g, at: t + (S.first || 0) };
-    scrape = spot === 'sand' ? [strand(g, 'bandpass', 2300, 0.6, 0), strand(g, 'bandpass', 780, 0.7, 0)] : null;
-    if (scrape) { bed.s0 = scrape[0]; bed.s1 = scrape[1]; }
+    scrape = spot === 'sand' ? [strand(through(g, 'lowpass', 3200), 'bandpass', 2000, 0.4, 0)] : null;
+    if (scrape) { bed.s0 = scrape[0]; }
     S.start(bed); plan(t + AHEAD);
   }
 
-  /* The rake is only heard while it is moving */
+  /* The rake is only heard while it is moving: a soft hush that swells in and
+     fades away, with no scratch to it */
   function grain() {
     if (!ctx || !scrape) return;
     var t = ctx.currentTime;
-    [[0, 0.085], [1, 0.05]].forEach(function (p) { var g = scrape[p[0]].g; g.cancelScheduledValues(t); g.setTargetAtTime(p[1] * rnd(0.55, 1), t, 0.05); g.setTargetAtTime(0, t + 0.12, 0.09); });
+    var g = scrape[0].g; g.cancelScheduledValues(t); g.setTargetAtTime(0.008, t, 0.3); g.setTargetAtTime(0, t + 0.15, 0.3);
   }
   function drop() { if (ctx) { var o = through(bed.gate, 'lowpass', 800), t = ctx.currentTime + 0.01; note(o, t, 240, 420, 0.1, 0.035, 0.012); note(o, t + 0.16, 300, 460, 0.07, 0.014, 0.012); } }
   var SCALE = [392, 440, 523.3, 587.3, 659.3, 784];
