@@ -274,7 +274,7 @@
 
   /* ----------------------------- module ----------------------------- */
   var root, el = {}, engine = null, opts = {}, startedAt = null, ticking = null,
-      connected = false, saveCb = null, endCb = null, paused = false;
+      connected = false, saveCb = null, endCb = null, paused = false, ended = false;
 
   function q(name) { return root.querySelector('[data-csd="' + name + '"]'); }
   function fmt(s) { s = Math.max(0, s | 0); return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
@@ -311,6 +311,7 @@
         reset();
       } else {
         control('end', {}, 'You ended the session');
+        ended = true;
         if (endCb) endCb();
         showSummary();
       }
@@ -384,6 +385,10 @@
 
   function renderEvent(e) {
     if (!connected) setConnected();
+    if (ended) {                           // the client's last words arrive just after the end
+      if (e.type === 'enter') engine.sendControl('end', {});     // still going: it missed the message
+      showSummary();
+    }
     if (!startedAt) { startedAt = e.t; startClock(); }
     var ts = fmt(Math.round((e.t - startedAt) / 1000));
     var d = e.detail || {}, room = e.room;
@@ -396,7 +401,7 @@
       case 'choice':   feedLine('choice', ts, pill(room) + esc(d.label) + ' \u2192 <b>'+esc(d.value)+'</b>'); break;
       case 'reflect':  feedLine('reflect', ts, pill(room) + 'felt <b>'+esc(d.label||d.feeling)+'</b>'); break;
       case 'note':     feedLine('note', ts, (d.kind === 'let-go' ? 'let go of: ' : '') + '\u201C'+esc(d.text)+'\u201D'); break;
-      case 'system':   if (d.ended) feedLine('system', ts, 'Client ended the session'); break;
+      case 'system':   if (d.ended && !ended) feedLine('system', ts, 'Client ended the session'); break;
     }
   }
 
@@ -434,7 +439,7 @@
   }
 
   function reset() {
-    startedAt = null; connected = false; paused = false;
+    startedAt = null; connected = false; paused = false; ended = false;
     var pb = root.querySelector('.csd-ctl[data-ctl="pause"]'); if (pb) pb.innerHTML = SVG.pause + 'Pause';
     if (ticking) { clearInterval(ticking); ticking = null; }
     el.feed.innerHTML = '<div class="csd-empty" data-csd="empty">Nothing yet \u2014 the feed fills as the client moves through the garden.</div>';
@@ -491,7 +496,10 @@
       engine = E.join(joinOpts);
       engine.onEvent(renderEvent);
       engine.onPhase(setPhase);
-      engine.onPresence(function () { if (!connected) setConnected(); });
+      engine.onPresence(function () {
+        if (!connected) setConnected();
+        if (ended) engine.sendControl('end', {});   // the client's page reloaded after the end
+      });
     }
 
     el.handle.classList.add('csd-avail');
@@ -507,7 +515,7 @@
   }
 
   function end() {
-    if (engine) { control('end', {}, 'You ended the session'); showSummary(); }
+    if (engine) { control('end', {}, 'You ended the session'); ended = true; showSummary(); }
   }
 
   global.CypressDrawer = {

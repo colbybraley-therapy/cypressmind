@@ -144,6 +144,7 @@
       if (ctx) master.gain.setTargetAtTime(m ? 0 : LEVEL, ctx.currentTime, 0.05);
     },
     isMuted: function () { return muted; },
+    rest: function () { if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 1.2); },   // the session is over: fade to silence
     _setup: setup, _plan: plan,                                       // so a test can render a space to a file
   };
 })(window);
