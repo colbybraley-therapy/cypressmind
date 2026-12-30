@@ -844,10 +844,17 @@
     .gift-pages:hover img:nth-child(1) { transform: translateX(44%) rotate(12deg); }
     .gift-pages:hover img:nth-child(2) { transform: translateX(-44%) rotate(-12deg); }
     .gift-text .section-lead { margin-bottom: 32px; }
+    .maker-section { background: var(--green-mist); border-top: 0.5px solid var(--border); padding: 96px 0; }
+    .maker-inner { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 72px; align-items: center; }
+    .maker-photo { display: block; width: 100%; height: auto; border-radius: 16px; box-shadow: 0 18px 44px rgba(26,46,26,0.16); }
+    .maker-text .section-lead + .section-lead { margin-top: 18px; }
+    .maker-sign { margin-top: 28px; font-size: 1rem; line-height: 1.5; color: var(--slate); }
+    .maker-sign strong { display: block; font-family: var(--serif); font-size: 1.375rem; font-weight: 500; color: var(--hunter-green); }
 
     @media (max-width: 980px) {
       .nav-links-landing { display: none; }
       .see-row, .see-row-flip { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .maker-inner { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 44px; }
       .see-row { margin-top: 40px; } .see-row-flip { margin-top: 64px; }
     }
     @media (max-width: 768px) {
@@ -855,6 +862,9 @@
       .nav-join { padding: 10px 18px; }
       .gift-section { padding: 60px 0; }
       .gift-inner { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      .maker-section { padding: 60px 0; }
+      .maker-inner { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .maker-photo { max-width: 20rem; }
       .willow { min-height: 0; padding-top: 250px; }
       .willow-scene { height: 330px; }
       .willow-ember { height: 270px; bottom: auto; top: 28px; left: 50%; transform: translateX(-50%); }
@@ -1087,6 +1097,21 @@
       </div>
     </section>
 
+
+    <!-- About the maker -->
+    <section id="about" class="maker-section">
+      <div class="section-inner maker-inner">
+        <img class="maker-photo" src="assets/landing/colby.webp" alt="Colby, smiling, in glasses and a navy blazer" loading="lazy" width="709" height="886">
+        <div class="maker-text">
+          <p class="section-eyebrow">Who&rsquo;s behind it</p>
+          <h2 class="section-title">Hi, I&rsquo;m <em>Colby</em>.</h2>
+          <p class="section-lead">I left my career in IT to pursue my passion for social work, where I could genuinely help people and my community.</p>
+          <p class="section-lead">During my first internship, working with clients with intellectual and developmental disabilities, I saw a real need for therapeutic games that are engaging and don&rsquo;t leave the clinical insight they offer on the table.</p>
+          <p class="section-lead">That&rsquo;s how Cypress Mind was born. I&rsquo;ve worked hard to create something clients enjoy that also helps people who are struggling.</p>
+          <p class="maker-sign"><strong>Creator of Cypress Mind</strong>Social work student, graduating May 2027</p>
+        </div>
+      </div>
+    </section>
 
     <!-- Pricing -->
     <section id="pricing" class="pricing-section">
