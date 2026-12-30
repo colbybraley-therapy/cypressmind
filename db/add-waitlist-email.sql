@@ -59,30 +59,17 @@ begin
 <body style="margin:0;padding:0;background:#EEF3F0;">
 <div style="display:none;max-height:0;overflow:hidden;">Your three free printable pages are inside.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF3F0;"><tr><td align="center" style="padding:24px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px;">
-<tr><td align="center" style="padding:36px 32px 0;">
-<img src="https://cypressmind.com/assets/landing/email-tree.png" width="31" height="80" alt="" style="display:block;border:0;">
-<p style="margin:10px 0 0;font-family:Georgia,serif;font-size:20px;color:#1C2B1E;">Cypress Mind</p>
-<h1 style="margin:24px 0 0;font-family:Georgia,serif;font-weight:normal;font-size:32px;line-height:1.25;color:#1C2B1E;">Congratulations, you're on the list!</h1>
-</td></tr>
-<tr><td style="padding:24px 32px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3F4A44;">
-<p style="margin:0 0 16px;">{{hi}}</p>
-<p style="margin:0 0 16px;">Thank you for joining the Cypress Mind waitlist. You're one of the first to hear about a new way to help kids and teens, ages 6 to 17, talk about feelings through characters and stories.</p>
-<p style="margin:0 0 24px;">You don't have to wait to try some of it. Here are three free pages to print for your office: four character cards, eight story prompts and a boundaries worksheet.</p>
-</td></tr>
-<tr><td align="center" style="padding:0 32px;">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#355E3B" style="border-radius:6px;">
-<a href="https://cypressmind.com/assets/landing/cypress-mind-free-sample.pdf" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Get your free pages</a>
-</td></tr></table>
-<p style="margin:10px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#5B665F;">PDF, 3 pages. Made with help from AI.</p>
-</td></tr>
-<tr><td style="padding:28px 32px 0;"><a href="https://cypressmind.com/characters.html"><img src="https://cypressmind.com/assets/landing/email-characters.jpg" width="536" alt="The Scout, the Weaver, the Warden and the Dreamer" style="display:block;width:100%;height:auto;border:0;border-radius:8px;"></a></td></tr>
-<tr><td style="padding:24px 32px 36px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3F4A44;">
-<p style="margin:0 0 16px;"><strong style="color:#1C2B1E;">What happens next?</strong> Cypress Mind is invite-only for now. We'll email you when there's a place for you to try it.</p>
-<p style="margin:0 0 16px;">Have a question, or an idea for something your clients would love? Just reply to this email. Please don't include any client information.</p>
-<p style="margin:0;">Growing together,<br>Cypress Mind</p>
-</td></tr></table>
-<p style="max-width:536px;margin:20px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#5B665F;">You're getting this because this address joined the waitlist at cypressmind.com. If that wasn't you, or you'd like to be taken off the list, reply and tell us.<br>Autumn Blaze LLC, Fort Worth, TX</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">
+<tr><td style="padding:24px 40px;"><table role="presentation" cellpadding="0" cellspacing="0" align="left"><tr><td style="padding-right:10px;"><img src="https://cypressmind.com/assets/landing/email-tree.png" width="17" height="44" alt="" style="display:block;border:0;"></td><td style="font-family:Georgia,serif;font-size:20px;color:#1C2B1E;">Cypress Mind</td></tr></table></td></tr>
+<tr><td><img src="https://cypressmind.com/assets/landing/email-willowmere.jpg" width="600" alt="A stone mill beside a stream in the village of Willowmere" style="display:block;width:100%;height:auto;border:0;"></td></tr>
+<tr><td style="padding:32px 40px 0;"><h1 style="margin:0;font-family:Georgia,serif;font-weight:normal;color:#1C2B1E;font-size:32px;line-height:1.25;">Congratulations, you're on the list!</h1></td></tr>
+<tr><td style="padding:18px 40px 8px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3F4A44;"><p style="margin:0 0 16px;">{{hi}}</p><p style="margin:0 0 16px;">Thanks for joining the Cypress Mind waitlist. We're building a world where clients can visit places like Willowmere, meet the villagers, and find it a little easier to talk about hard things.</p><p style="margin:0 0 16px;">Want a first taste? These three pages are yours to print and use in your next session.</p></td></tr>
+<tr><td style="padding:0 40px;"><a href="https://cypressmind.com/assets/landing/cypress-mind-free-sample.pdf"><img src="https://cypressmind.com/assets/landing/email-pages.jpg" width="520" alt="The three free printable pages" style="display:block;width:100%;height:auto;border:0;border-radius:8px;"></a></td></tr>
+<tr><td style="padding:24px 40px 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="top" style="padding:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3F4A44;"><strong style="color:#1C2B1E;">Four character cards</strong><br>Ask a client which one feels most like them.</td></tr><tr><td valign="top" style="padding:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3F4A44;"><strong style="color:#1C2B1E;">Eight story prompts</strong><br>Start a conversation without starting with "How do you feel?"</td></tr><tr><td valign="top" style="padding:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3F4A44;"><strong style="color:#1C2B1E;">A boundaries worksheet</strong><br>Practice what to say yes and no to.</td></tr></table></td></tr>
+<tr><td style="padding:10px 40px 0;"><table role="presentation" cellpadding="0" cellspacing="0" align="left"><tr><td bgcolor="#355E3B" style="border-radius:6px;"><a href="https://cypressmind.com/assets/landing/cypress-mind-free-sample.pdf" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Print your pages</a></td></tr></table></td></tr>
+<tr><td style="padding:28px 40px 36px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#3F4A44;"><p style="margin:0 0 16px;">Cypress Mind is invite-only for now. We'll email you when there's a place for you. Questions? Just reply, and please leave out any client information.</p><p style="margin:0 0 0px;">Growing together,<br>Cypress Mind</p></td></tr>
+</table>
+<p style="max-width:520px;margin:20px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#5B665F;">You're getting this because this address joined the waitlist at cypressmind.com. Not you, or want to come off the list? Just reply.<br>Autumn Blaze LLC, Fort Worth, TX</p>
 </td></tr></table>
 </body></html>$html$, '{{hi}}', v_hi);
 
@@ -90,19 +77,22 @@ begin
 
 Congratulations, you're on the list!
 
-Thank you for joining the Cypress Mind waitlist. You're one of the first to hear about a new way to help kids and teens, ages 6 to 17, talk about feelings through characters and stories.
+Thanks for joining the Cypress Mind waitlist. We're building a world where clients can visit places like Willowmere, meet the villagers, and find it a little easier to talk about hard things.
 
-You don't have to wait to try some of it. Here are three free pages to print for your office: four character cards, eight story prompts and a boundaries worksheet. (PDF, made with help from AI.)
-https://cypressmind.com/assets/landing/cypress-mind-free-sample.pdf
+Want a first taste? These three pages are yours to print and use in your next session.
 
-What happens next? Cypress Mind is invite-only for now. We'll email you when there's a place for you to try it.
+- Four character cards: ask a client which one feels most like them.
+- Eight story prompts: start a conversation without starting with "How do you feel?"
+- A boundaries worksheet: practice what to say yes and no to.
 
-Have a question, or an idea for something your clients would love? Just reply to this email. Please don't include any client information.
+Print your pages: https://cypressmind.com/assets/landing/cypress-mind-free-sample.pdf
+
+Cypress Mind is invite-only for now. We'll email you when there's a place for you. Questions? Just reply, and please leave out any client information.
 
 Growing together,
 Cypress Mind
 
-You're getting this because this address joined the waitlist at cypressmind.com. If that wasn't you, or you'd like to be taken off the list, reply and tell us.
+You're getting this because this address joined the waitlist at cypressmind.com. Not you, or want to come off the list? Just reply.
 Autumn Blaze LLC, Fort Worth, TX$txt$, '{{hi}}', v_hi);
 
   perform net.http_post(
