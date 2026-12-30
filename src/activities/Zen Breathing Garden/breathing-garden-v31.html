@@ -691,6 +691,17 @@
     }
     #cs-nudge.show { opacity:1; transform:translateX(-50%) translateY(0); }
 
+    /* the therapist has ended the session: the garden rests behind a last word */
+    #cs-ended {
+      position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      text-align:center; padding:24px; color:#F5EFE2; background:rgba(12,9,5,0.6);
+      backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); animation:cs-ended-in 1.8s var(--ease-calm) both;
+    }
+    @keyframes cs-ended-in { from { opacity:0; } }
+    #cs-ended h1 { font-family:var(--font-head); font-weight:400; font-style:italic; font-size:clamp(2rem,5vw,3.1rem); margin:0 0 14px; color:var(--amber-light); outline:none; }
+    #cs-ended p { font-family:var(--font-body); font-size:1.08rem; line-height:1.7; margin:0; max-width:440px; }
+    body.ended .corner-btns { display:none; }
+
     /* therapist-driven pause: a calm full-scene veil with frozen breathing behind */
     #cs-pause {
       position:fixed; inset:0; z-index:9998; display:flex; align-items:center; justify-content:center;
@@ -2055,7 +2066,7 @@ const CypressSession = (function () {
   const sp = new URLSearchParams(location.search);
   const code = sp.get('session') || sp.get('code') || (E ? E.newCode() : 'GARDEN-LOCAL');
 
-  let engine = null, current = null, panel = null;
+  let engine = null, current = null, panel = null, ended = false;
 
   function start() {
     if (E) {
@@ -2143,7 +2154,7 @@ const CypressSession = (function () {
 
   // controls received FROM the therapist drawer
   function handleControl(c) {
-    if (!c) return;
+    if (!c || ended) return;
     switch (c.type) {
       case 'nudge':           nudge(c.payload && c.payload.text); break;
       case 'goto_room':       GameClock.resume(); if (c.payload && c.payload.room) goRoom(c.payload.room); break;
@@ -2151,9 +2162,26 @@ const CypressSession = (function () {
       case 'goto_reflection': { const r = current && current.room; GameClock.resume(); if (r) { stopActiveRoom(r); showReflect(r); } break; }
       case 'pause':           GameClock.pause(); break;
       case 'resume':          GameClock.resume(); break;
-      case 'end':             GameClock.resume(); nudge('Session complete. Well done.'); setTimeout(goHub, 1200); break;
+      case 'end':             finish(); break;
     }
     render();
+  }
+  // The therapist ended the session. Send what this space holds (a note, how far
+  // the client got), stop every exercise, and close the garden for good.
+  function finish() {
+    GameClock.resume();
+    goHub();                                  // leaves the space, which reports it
+    end();
+    ended = true;
+    GardenSound.rest();
+    if (document.activeElement) document.activeElement.blur();
+    document.body.classList.add('ended');
+    document.querySelectorAll('.scene').forEach(function (s) { s.inert = true; });
+    const box = document.createElement('div');
+    box.id = 'cs-ended';
+    box.innerHTML = '<h1 tabindex="-1">Well done today.</h1><p>Your session has ended. Carry this calm with you.<br>You can close this page now.</p>';
+    document.body.appendChild(box);
+    box.querySelector('h1').focus();
   }
   // Halt the active room's phase timer so it doesn't keep advancing behind the
   // reflection panel. Uses the room's existing timer var + active flag.

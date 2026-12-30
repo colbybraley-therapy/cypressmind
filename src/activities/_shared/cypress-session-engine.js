@@ -150,7 +150,7 @@
         }
         break;
       case 'system':
-        if (d.ended) state.endedAt = e.t;
+        if (d.ended && !state.endedAt) state.endedAt = e.t;
         break;
     }
     return e;
@@ -197,7 +197,7 @@
       } else if (msg.kind === 'control' && role === 'client') {
         fire('control', msg.payload);
       } else if (msg.kind === 'hello') {
-        if (role === 'therapist') { state.startedAt = msg.payload.startedAt || state.startedAt; state.client = msg.payload.client || state.client; }
+        if (role === 'therapist') { if (!state.met) state.startedAt = msg.payload.startedAt || state.startedAt; state.met = true; state.client = msg.payload.client || state.client; }
         fire('presence', { who: msg.payload.role, at: msg.t });
       }
     });
