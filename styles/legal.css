@@ -1,0 +1,25 @@
+/* The privacy policy and terms pages. Load styles/brand.css after it. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: clamp(100%, calc(75% + 0.3125vw), 125%); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font-family: 'DM Sans', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.7; color: #1A2E1A; background: #F8FAF9; }
+a { color: #355E3B; text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid #355E3B; outline-offset: 3px; border-radius: 2px; }
+.nav { border-bottom: 1px solid #E2E8E2; }
+.nav-inner { max-width: 74rem; margin: 0 auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; }
+.nav-back { font-size: 0.9688rem; color: #4B5563; }
+main { max-width: 46rem; margin: 0 auto; padding: 3.5rem 2rem 5rem; }
+h1, h2 { font-family: 'Playfair Display', Georgia, serif; font-weight: 500; line-height: 1.2; color: #2A4A2F; }
+h1 { font-size: 2.75rem; }
+h2 { font-size: 1.5rem; margin: 2.75rem 0 0.75rem; }
+.updated { color: #4B5563; margin: 0.5rem 0 2rem; }
+p + p, ul + p { margin-top: 1rem; }
+ul { margin: 0.75rem 0 0 1.25rem; }
+li + li { margin-top: 0.5rem; }
+.short { margin-top: 1.75rem; background: #F0F5F0; border: 1px solid #C8D8C8; border-radius: 8px; padding: 1.25rem 1.5rem; }
+.short ul { margin-top: 0.5rem; }
+footer { border-top: 1px solid #E2E8E2; padding: 1.75rem 2rem; font-size: 0.9688rem; color: #4B5563; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; text-align: center; }
+@media (max-width: 600px) {
+  .nav-inner { padding: 0 1rem; }
+  main { padding: 2.25rem 1.25rem 3.5rem; }
+  h1 { font-size: 2.1rem; }
+}
